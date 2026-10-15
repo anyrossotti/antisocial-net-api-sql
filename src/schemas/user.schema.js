@@ -12,4 +12,14 @@ const userIdSchema = Joi.object({
   id: Joi.number().integer().positive().required(),
 });
 
-module.exports = { createUserSchema, updateUserSchema, userIdSchema };
+const followedUserParamsSchema = Joi.object({
+  id: Joi.number().integer().positive().required(),
+  targetUserId: Joi.number().integer().positive().required(),
+});
+
+module.exports = {
+  createUserSchema,
+  updateUserSchema,
+  userIdSchema,
+  followedUserParamsSchema
+};

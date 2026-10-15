@@ -53,3 +53,18 @@ Los bonus **tampoco se ven en clase**. Requieren investigar por su cuenta más a
 
 1. Permitir subir las imágenes de un post al servidor y guardarlas en una carpeta del servidor web, en lugar de recibir solo la URL.
 2. ¿Cómo modelarían que un usuario pueda **seguir** a otros y a su vez ser seguido por muchos (followers)? Implementarlo.
+
+# Ejecutar el proyecto
+
+Instalá las dependencias con `npm install` y configurá las variables de entorno necesarias. Por ejemplo:
+
+```env
+PORT=3000
+DB_DIALECT=sqlite
+DB_STORAGE=src/db/unahur_social.sqlite
+COMMENT_EXPIRATION_MONTHS=3
+```
+
+`PORT` y `COMMENT_EXPIRATION_MONTHS` tienen valores predeterminados. Para otros motores, configurá `DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`, e instalá el driver Sequelize correspondiente.
+
+Iniciá el servidor en desarrollo con `npm run dev` o con `npm start`. La documentación OpenAPI está disponible en `http://localhost:3000/api-docs`.

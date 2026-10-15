@@ -4,7 +4,7 @@ const express = require('express');
 const path = require('path');
 const multer = require('multer');
 const swaggerUi = require('swagger-ui-express');
-const YAML = require('yamljs');
+const YAML = require('js-yaml');
 const { uploadDirectory } = require('./config/imageStorage');
 
 const app = express();

@@ -1,6 +1,6 @@
 function validateParams(schema) {
   return (req, res, next) => {
-    const { error } = schema.validate(req.params, { abortEarly: false });
+    const { error, value } = schema.validate(req.params, { abortEarly: false });
 
     if (error) {
       return res.status(400).json({
@@ -8,7 +8,8 @@ function validateParams(schema) {
       });
     }
 
-    next();
+    req.params = value;
+    return next();
   };
 }
 

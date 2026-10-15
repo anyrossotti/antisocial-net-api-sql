@@ -1,15 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const controllers = require('../controllers');
-const validate = require('../middlewares/validate');
-const schemas = require('../middlewares/schemas');
+const validateBody = require('../middlewares/validate-body');
+const validateParams = require('../middlewares/validate-params');
+const tagSchemas = require('../schemas/tag.schema');
+const userSchemas = require('../schemas/user.schema');
 
-
-router.post('/', validate(schemas.createTagSchema), controllers.tagController.createTag);
+router.post('/', validateBody(tagSchemas.createTagSchema), controllers.tagController.createTag);
 router.get('/', controllers.tagController.getTags);
-router.get('/:tagId/posts', validate(schemas.idParamSchema, 'params'), controllers.tagController.getPostsByTag);
-router.put('/:id', validate(schemas.idParamSchema, 'params'), validate(schemas.updateTagSchema), controllers.tagController.updateTag);
-router.delete('/:id', validate(schemas.idParamSchema, 'params'), controllers.tagController.deleteTag);
-
+router.get('/:id', validateParams(userSchemas.userIdSchema), controllers.tagController.getTagById);
+router.get('/:tagId/posts', validateParams(tagSchemas.tagIdSchema), controllers.tagController.getPostsByTag);
+router.put('/:id', validateParams(userSchemas.userIdSchema), validateBody(tagSchemas.updateTagSchema), controllers.tagController.updateTag);
+router.delete('/:id', validateParams(userSchemas.userIdSchema), controllers.tagController.deleteTag);
 
 module.exports = router;
