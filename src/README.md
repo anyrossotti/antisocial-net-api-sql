@@ -1,82 +1,365 @@
 # UnaHur Anti-Social Net
 
-Guía para ejecutar y probar el backend solicitado en el enunciado. El
-proyecto usa Node.js, Express, Sequelize, Joi y una base de datos relacional.
+API REST para una red social donde usuarios publican contenido, agregan
+imágenes y etiquetas, y comentan publicaciones. El proyecto está desarrollado
+con Node.js, Express, Sequelize y Joi, y usa una base de datos relacional.
 
-## Requisitos
+> Los comandos de instalación y ejecución se ejecutan desde la raíz del
+> repositorio, no desde esta carpeta.
 
-- Node.js 18 o superior.
-- npm.
-- Un motor compatible con Sequelize. El ejemplo utiliza SQLite, que ya está
-  incluido en las dependencias.
+## Índice
+
+1. [Tecnologías y alcance](#tecnologías-y-alcance)
+2. [Instalación y ejecución](#instalación-y-ejecución)
+3. [Configuración](#configuración)
+4. [Modelo de datos](#modelo-de-datos)
+5. [Reglas de negocio y validaciones](#reglas-de-negocio-y-validaciones)
+6. [Documentación de la API](#documentación-de-la-api)
+7. [Endpoints](#endpoints)
+8. [Respuestas y errores](#respuestas-y-errores)
+9. [Pruebas](#pruebas)
+10. [Estructura del proyecto](#estructura-del-proyecto)
+
+## Tecnologías y alcance
+
+| Área | Tecnología |
+| --- | --- |
+| Runtime | Node.js |
+| Servidor HTTP | Express 4 |
+| Persistencia relacional | Sequelize 6 |
+| Base de datos por defecto | SQLite (`sqlite3`) |
+| Validación | Joi, mediante middlewares de Express |
+| Configuración | dotenv |
+| Documentación interactiva | OpenAPI 3.0, Swagger UI |
+| Carga de archivos (bonus) | Multer |
+| Desarrollo | Nodemon |
+
+El MVP permite gestionar usuarios, publicaciones, imágenes por URL,
+comentarios y etiquetas. También incluye documentación OpenAPI en YAML y una
+colección Postman.
+
+Además del alcance obligatorio, el proyecto implementa los dos bonus:
+
+- Carga de archivos de imagen al servidor, además de imágenes por URL.
+- Seguimiento entre usuarios, con consultas de seguidores y seguidos.
+
+La API no implementa autenticación. Cuando una operación necesita identificar
+al usuario que la realiza, recibe su ID en la ruta o en el cuerpo de la
+solicitud.
 
 ## Instalación y ejecución
 
-Desde la raíz del repositorio:
+Se requiere Node.js 18 o superior y npm. Desde la raíz del repositorio:
 
 ```bash
 npm install
-copy .env.example .env
-npm start
 ```
 
-En PowerShell, la copia del archivo de entorno también puede hacerse con:
+Copiá el archivo de ejemplo de variables de entorno si querés personalizar la
+configuración:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Para desarrollo, `npm run dev` inicia el servidor con Nodemon. El puerto
-predeterminado es `3000`.
+Iniciá el servidor:
 
-### Variables de entorno
+```bash
+# Ejecución normal
+npm start
 
-| Variable | Predeterminado | Uso |
+# Desarrollo con reinicio automático ante cambios
+npm run dev
+```
+
+Por defecto, el servidor escucha en `http://localhost:3000`. Al iniciar,
+Sequelize sincroniza los modelos con la base de datos usando
+`sync({ force: false })`: crea las tablas que falten, sin borrar las
+existentes. No se ejecutan migraciones.
+
+La base SQLite se crea por defecto en
+`src/db/unahur_social.sqlite`; el directorio se crea automáticamente y los
+archivos de base locales están excluidos de Git.
+
+## Configuración
+
+Las variables se leen desde `.env` en la raíz del repositorio. La configuración
+de base de datos está en `src/config/database.js`.
+
+| Variable | Valor por defecto | Descripción |
 | --- | --- | --- |
-| `PORT` | `3000` | Puerto HTTP |
-| `DB_DIALECT` | `sqlite` | Dialecto de Sequelize |
-| `DB_STORAGE` | `src/db/unahur_social.sqlite` | Archivo usado por SQLite |
-| `DB_HOST` | `localhost` | Host de motores cliente-servidor |
-| `DB_PORT` | vacío | Puerto del motor |
-| `DB_NAME` | `unahur_social` | Nombre de la base |
-| `DB_USER` | vacío | Usuario de la base |
-| `DB_PASSWORD` | vacío | Contraseña de la base |
-| `DB_LOGGING` | habilitado | Usar `false` para ocultar escrituras SQL |
-| `COMMENT_EXPIRATION_MONTHS` | `3` | Antigüedad máxima visible de comentarios |
+| `PORT` | `3000` | Puerto HTTP del servidor. |
+| `COMMENT_EXPIRATION_MONTHS` | `3` | Máxima antigüedad visible de comentarios, en meses calendario. Debe ser un entero seguro mayor o igual a cero. |
+| `DB_DIALECT` | `sqlite` | Dialecto de Sequelize. |
+| `DB_STORAGE` | `src/db/unahur_social.sqlite` | Ruta del archivo de SQLite, relativa a la raíz del proyecto. Solo aplica a SQLite. |
+| `DB_HOST` | `localhost` | Host de la base de datos para motores cliente-servidor. |
+| `DB_PORT` | *(sin definir)* | Puerto del motor. Si se define, debe estar entre 1 y 65535. |
+| `DB_NAME` | `unahur_social` | Nombre de la base de datos. |
+| `DB_USER` | *(vacío)* | Usuario de la base de datos. |
+| `DB_PASSWORD` | *(vacío)* | Contraseña de la base de datos. |
+| `DB_LOGGING` | habilitado | Establecer en `false` para desactivar el registro de escrituras SQL. |
 
-Para cambiar de motor se debe instalar el driver de Sequelize correspondiente
-y modificar la configuración; no es necesario cambiar los modelos ni los
-controladores.
+Ejemplo para la configuración por defecto:
 
-## Documentación de la API
+```env
+PORT=3000
+DB_DIALECT=sqlite
+DB_STORAGE=src/db/unahur_social.sqlite
+COMMENT_EXPIRATION_MONTHS=3
+```
 
-- Swagger UI: `http://localhost:3000/api-docs`
-- Especificación OpenAPI: [`../docs/swagger.yaml`](../docs/swagger.yaml)
-- Base de los endpoints: `http://localhost:3000/api`
+Para usar otro motor compatible con Sequelize, instalá su driver y configurá
+`DB_DIALECT` junto con los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER` y `DB_PASSWORD`). No es necesario cambiar los modelos ni los
+controladores. Por ejemplo, para PostgreSQL se necesita `pg`; para MySQL,
+`mysql2`. `DB_STORAGE` solo se usa con SQLite.
 
-La especificación documenta usuarios, publicaciones, imágenes por URL o
-archivo, comentarios, etiquetas y seguimiento, incluyendo parámetros, cuerpos,
-respuestas exitosas y errores HTTP.
+El registro SQL muestra las sentencias que modifican datos (`INSERT`,
+`UPDATE`, `DELETE` y `REPLACE`) y omite las lecturas. Estas sentencias pueden
+incluir valores enviados a la base de datos; desactivá `DB_LOGGING` si no
+querés mostrarlos.
 
 ## Modelo de datos
 
-El DER está en [`DER.md`](DER.md). Las tablas de asociación son `Post_Tags` para
-publicaciones-etiquetas y `Follow` para la relación autorreferenciada de
-seguimiento. Los comentarios vencidos se filtran usando el atributo virtual
-`esVisible`.
+El diagrama entidad-relación y las decisiones del modelo están documentados
+en [docs/DER.md](../docs/DER.md). También está disponible la imagen del
+[diagrama DER](../docs/DER.png).
+
+| Entidad | Descripción y relaciones principales |
+| --- | --- |
+| `User` | Usuario identificado por un `nickName` único. Tiene publicaciones y comentarios, y participa en relaciones de seguimiento. |
+| `Post` | Publicación con descripción obligatoria y fecha de publicación. Pertenece a un usuario y puede tener imágenes, comentarios y etiquetas. |
+| `Post_Images` | Imagen asociada a una publicación. Almacena su URL o la ruta pública del archivo cargado. |
+| `Comment` | Comentario de un usuario sobre una publicación, con contenido y fecha. |
+| `Tag` | Etiqueta reutilizable en distintas publicaciones. Su nombre es único. |
+| `Post_Tags` | Asociación muchos-a-muchos entre publicaciones y etiquetas. |
+| `Follow` | Asociación autorreferenciada muchos-a-muchos que relaciona al usuario seguidor con el usuario seguido. |
+
+Las claves foráneas requeridas preservan la integridad de las relaciones. Las
+eliminaciones de usuarios o publicaciones limpian sus registros dependientes.
+`Comment.esVisible` no es una columna persistida: es un atributo virtual de
+Sequelize calculado con la fecha del comentario y `COMMENT_EXPIRATION_MONTHS`.
+
+## Reglas de negocio y validaciones
+
+- `User.nickName` es obligatorio y único.
+- Las publicaciones requieren una descripción no vacía. Las imágenes y tags
+  son opcionales al crear una publicación.
+- Las imágenes se pueden asociar por URL y agregar o quitar luego de crear el
+  post.
+- Para crear un comentario, deben existir tanto el usuario como la
+  publicación.
+- Los nombres de etiquetas se normalizan a minúsculas en las operaciones que
+  las crean o asocian. Una etiqueta se puede reutilizar en varias
+  publicaciones.
+- Un comentario es visible si su fecha es igual o posterior al límite
+  obtenido al restar `COMMENT_EXPIRATION_MONTHS` meses calendario a la fecha
+  actual. Se oculta en las consultas de publicaciones y comentarios, pero no
+  se elimina de la base de datos. El cálculo ajusta el día cuando el mes de
+  destino es más corto.
+- Los esquemas Joi validan cuerpos y parámetros de ruta antes de ejecutar los
+  controladores. Los IDs de ruta deben ser enteros positivos.
+- Los objetos Joi no permiten propiedades adicionales. Los textos se recortan
+  antes de validar cuando el esquema define `trim()`.
+- El bonus de seguimiento no permite que un usuario se siga a sí mismo ni que
+  se duplique una relación. Si se elimina cualquiera de los usuarios, la
+  relación se elimina en cascada.
+- El bonus de carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB. El contenido
+  del archivo se verifica además del tipo MIME declarado. Los archivos se
+  almacenan en `uploads/` en la raíz del repositorio y se sirven bajo
+  `/uploads`.
+
+### Reglas de entrada Joi
+
+| Solicitud | Campos | Validación |
+| --- | --- | --- |
+| Crear o actualizar usuario | `nickName` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear publicación | `descripcion` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear publicación | `imagenes` | Opcional; array de URI. |
+| Crear publicación | `tags` | Opcional; array de textos no vacíos después de recortar espacios. |
+| Actualizar publicación | `descripcion` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Agregar imagen por URL | `url` | URI obligatoria. |
+| Crear comentario | `contenido`, `userId` | Contenido no vacío y `userId` entero positivo; ambos obligatorios. |
+| Actualizar comentario | `contenido` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear, actualizar o asociar etiqueta | `nombre` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Parámetros de ruta | `id`, `postId`, `tagId`, `imageId`, `targetUserId` | Enteros positivos. |
+
+La validación de estructura no sustituye la validación de integridad
+referencial: los controladores también verifican que existan los usuarios,
+publicaciones, imágenes y etiquetas involucrados en cada operación.
+
+## Documentación de la API
+
+La especificación OpenAPI en YAML está en
+[docs/swagger.yaml](../docs/swagger.yaml) y se sirve desde Swagger UI:
+
+- Interfaz interactiva: `http://localhost:3000/api-docs`
+- Prefijo de la API: `http://localhost:3000/api`
+
+La especificación describe las operaciones, parámetros, cuerpos de solicitud,
+respuestas y errores. Incluye las rutas del MVP y las funciones bonus.
+
+## Endpoints
+
+Todos los endpoints están bajo el prefijo `/api`. Los cuerpos JSON se envían
+con `Content-Type: application/json`, salvo la carga de archivos, que usa
+`multipart/form-data`.
+
+### Usuarios y publicaciones
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/users` | Crear usuario. Cuerpo: `{"nickName":"ana"}`. |
+| `GET` | `/api/users` | Listar usuarios. |
+| `GET` | `/api/users/:id` | Obtener usuario por ID. |
+| `PUT` | `/api/users/:id` | Actualizar `nickName`. |
+| `DELETE` | `/api/users/:id` | Eliminar usuario y sus datos dependientes. |
+| `POST` | `/api/users/:id/posts` | Crear publicación. Cuerpo: `{"descripcion":"...","imagenes":["https://..."],"tags":["viajes"]}`; solo `descripcion` es obligatoria. |
+| `GET` | `/api/users/:id/posts` | Listar publicaciones del usuario con sus relaciones y comentarios visibles. |
+| `GET` | `/api/posts` | Listar publicaciones con sus relaciones y comentarios visibles. |
+| `GET` | `/api/posts/:id` | Obtener publicación con usuario, imágenes, tags y comentarios visibles. |
+| `PUT` | `/api/posts/:id` | Actualizar la descripción. |
+| `DELETE` | `/api/posts/:id` | Eliminar publicación y sus datos dependientes. |
+
+### Imágenes
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/posts/:postId/imagenes` | Asociar una imagen por URL. Cuerpo: `{"url":"https://..."}`. |
+| `GET` | `/api/posts/imagenes/:imageId` | Obtener el registro de imagen por ID. |
+| `DELETE` | `/api/posts/imagenes/:imageId` | Quitar la imagen de la publicación. |
+| `POST` | `/api/posts/:postId/imagenes/archivo` | **Bonus:** cargar un archivo en el campo `imagen` de un formulario `multipart/form-data`. |
+
+### Comentarios
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/posts/:postId/comentarios` | Crear comentario. Cuerpo: `{"contenido":"...","userId":1}`. |
+| `GET` | `/api/posts/:postId/comentarios` | Listar comentarios visibles de la publicación. |
+| `GET` | `/api/posts/comentarios/:id` | Obtener un comentario si aún es visible. |
+| `PUT` | `/api/posts/comentarios/:id` | Actualizar contenido. Cuerpo: `{"contenido":"..."}`. |
+| `DELETE` | `/api/posts/comentarios/:id` | Eliminar comentario. |
+
+### Etiquetas
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/tags` | Crear etiqueta. Cuerpo: `{"nombre":"viajes"}`. |
+| `GET` | `/api/tags` | Listar etiquetas. |
+| `GET` | `/api/tags/:id` | Obtener etiqueta por ID. |
+| `PUT` | `/api/tags/:id` | Renombrar etiqueta. |
+| `DELETE` | `/api/tags/:id` | Eliminar etiqueta. |
+| `GET` | `/api/tags/:tagId/posts` | Listar publicaciones asociadas a la etiqueta. |
+| `POST` | `/api/posts/:postId/tags` | Crear o reutilizar una etiqueta y asociarla a la publicación. Cuerpo: `{"nombre":"viajes"}`. |
+| `DELETE` | `/api/posts/:postId/tags/:tagId` | Quitar la asociación entre etiqueta y publicación. |
+
+### Seguimiento (bonus)
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/users/:id/followers` | Listar seguidores del usuario. |
+| `GET` | `/api/users/:id/following` | Listar usuarios seguidos. |
+| `POST` | `/api/users/:id/following/:targetUserId` | Seguir a otro usuario. |
+| `DELETE` | `/api/users/:id/following/:targetUserId` | Dejar de seguir a otro usuario. |
+
+## Respuestas y errores
+
+Las respuestas exitosas suelen incluir el recurso o la lista en `data`; algunas
+operaciones agregan también un mensaje.
+
+```json
+{
+  "message": "Usuario creado exitosamente",
+  "data": {
+    "id": 1,
+    "nickName": "ana"
+  }
+}
+```
+
+Los errores usan el campo `error`. Según la operación puede ser un mensaje o
+una lista de errores de validación:
+
+```json
+{
+  "error": ["\"nickName\" is required"]
+}
+```
+
+| Código | Uso |
+| --- | --- |
+| `200` | Operación completada correctamente. |
+| `201` | Recurso creado o relación establecida. |
+| `400` | Cuerpo o parámetro inválido, dato duplicado o relación no permitida. |
+| `404` | Recurso o relación solicitada inexistente. |
+| `413` | Archivo de imagen mayor que 5 MB. |
+| `500` | Error interno no esperado. |
+
+El servidor también devuelve `400` para JSON mal formado y `404` para rutas
+que no existen. Los mensajes concretos de validación se determinan en tiempo
+de ejecución.
 
 ## Pruebas
 
-Ejecutar:
+Ejecutá la suite desde la raíz del repositorio:
 
 ```bash
 npm test
 ```
 
-Las pruebas de integración usan una base SQLite temporal. La colección de
-Postman [`../postman/anti-socialnet.postman_collection.json`](../postman/anti-socialnet.postman_collection.json)
-permite recorrer los endpoints, validar casos de error y encadenar IDs.
+Las pruebas usan `node:test`, una base SQLite temporal y un servidor HTTP en un
+puerto disponible. Verifican la API y sus validaciones, reglas de visibilidad
+de comentarios, configuración de expiración, relaciones y borrados en
+cascada, carga de archivos, y la correspondencia de OpenAPI y Postman con las
+rutas documentadas. No utilizan la base SQLite de desarrollo.
 
-Para probar la carga de archivos, usar `POST /api/posts/{postId}/imagenes/archivo`
-con `multipart/form-data` y el campo `imagen`. Se aceptan JPEG, PNG, GIF y WebP
-de hasta 5 MB. Los archivos se sirven desde `/uploads`.
+La colección Postman está en
+[postman/anti-socialnet.postman_collection.json](../postman/anti-socialnet.postman_collection.json).
+Para ejecutarla manualmente:
+
+1. Iniciá el servidor con `npm start` o `npm run dev`.
+2. En Postman, seleccioná **Import > File** e importá la colección.
+3. Si el servidor no usa el puerto `3000`, actualizá `baseUrl` en las
+   variables de la colección.
+4. Ejecutá las solicitudes en orden con **Run**. La colección guarda los IDs
+   creados para usarlos en las solicitudes siguientes; la carpeta
+   **06 - Limpieza** elimina los datos de prueba.
+5. Para ejecutar la carga de archivo, seleccioná una imagen JPEG, PNG, GIF o
+   WebP de hasta 5 MB en el campo `imagen`. La solicitud siguiente comprueba
+   el caso sin archivo.
+
+## Estructura del proyecto
+
+```text
+.
+├── docs/
+│   ├── DER.md                         # Modelo y decisiones del DER
+│   ├── DER.png                        # Imagen del diagrama
+│   └── swagger.yaml                   # Especificación OpenAPI
+├── postman/
+│   └── anti-socialnet.postman_collection.json
+├── uploads/                            # Archivos del bonus de carga (runtime)
+├── src/
+│   ├── config/
+│   │   ├── commentExpiration.js       # Configuración/validación de meses
+│   │   ├── database.js                # Configuración Sequelize
+│   │   └── imageStorage.js            # Directorio y manejo de archivos locales
+│   ├── controllers/                   # Lógica de las operaciones de API
+│   ├── middlewares/
+│   │   ├── upload-image.js            # Procesamiento del bonus de carga
+│   │   ├── validate-body.js           # Validación Joi del cuerpo
+│   │   └── validate-params.js         # Validación Joi de parámetros
+│   ├── models/                        # Modelos y asociaciones Sequelize
+│   ├── routes/                        # Rutas Express
+│   ├── schemas/                       # Esquemas Joi por recurso
+│   ├── utils/
+│   │   └── commentVisibility.js       # Cálculo del umbral de visibilidad
+│   ├── app.js                         # Configuración de Express
+│   ├── index.js                       # Sincronización e inicio del servidor
+│   └── README.md                      # Esta guía
+└── test/
+    ├── api.test.js                    # Pruebas de integración HTTP
+    ├── commentExpiration.test.js      # Validación de configuración
+    ├── commentVisibility.test.js      # Cálculo de visibilidad
+    └── openapi.test.js                # Contratos OpenAPI y Postman
+```

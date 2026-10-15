@@ -88,19 +88,30 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
   await t.test('usuarios y validaciones', async () => {
     let result = await send('POST', '/api/users', { nickName: `user_${suffix}` });
     assert.equal(result.status, 201);
+    assert.equal(result.body.data.nickName, `user_${suffix}`);
+    assert.equal(typeof result.body.data.id, 'number');
+    assert.ok(result.body.data.createdAt);
+    assert.ok(result.body.data.updatedAt);
     userId = result.body.data.id;
 
     result = await send('POST', '/api/users', { nickName: `other_${suffix}` });
     assert.equal(result.status, 201);
     otherUserId = result.body.data.id;
 
-    assert.equal((await send('POST', '/api/users', {})).status, 400);
+    let invalidUser = await send('POST', '/api/users', {});
+    assert.equal(invalidUser.status, 400);
+    assert.ok(invalidUser.body.error);
     assert.equal((await send('POST', '/api/users', { nickName: '   ' })).status, 400);
-    assert.equal((await send('POST', '/api/users', { nickName: `user_${suffix}` })).status, 400);
+    invalidUser = await send('POST', '/api/users', { nickName: `user_${suffix}` });
+    assert.equal(invalidUser.status, 400);
+    assert.match(invalidUser.body.error, /nickName ya está en uso/);
     const users = await send('GET', '/api/users');
     assert.equal(users.status, 200);
+    assert.ok(Array.isArray(users.body.data));
     assert.ok(users.body.data.some(user => user.id === userId));
-    assert.equal((await send('GET', `/api/users/${userId}`)).status, 200);
+    const fetchedUser = await send('GET', `/api/users/${userId}`);
+    assert.equal(fetchedUser.status, 200);
+    assert.deepEqual(fetchedUser.body.data, users.body.data.find(user => user.id === userId));
     assert.equal((await send('GET', '/api/users/999999999')).status, 404);
     assert.equal((await send('GET', '/api/users/no-es-id')).status, 400);
     assert.equal((await send('GET', '/api/users/999999999/posts')).status, 404);
@@ -148,6 +159,11 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       tags: [`tag_post_${suffix}`]
     });
     assert.equal(result.status, 201);
+    assert.equal(result.body.data.descripcion, `post_${suffix}`);
+    assert.equal(result.body.data.userId, userId);
+    assert.ok(result.body.data.fechaPublicacion);
+    assert.ok(Array.isArray(result.body.data.imagenes));
+    assert.ok(Array.isArray(result.body.data.Tags));
     postId = result.body.data.id;
     assert.equal(result.body.data.imagenes.length, 1);
     postTagId = result.body.data.Tags[0].id;
@@ -266,6 +282,10 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       userId: otherUserId
     });
     assert.equal(result.status, 201);
+    assert.equal(result.body.data.contenido, `comment_${suffix}`);
+    assert.equal(result.body.data.userId, otherUserId);
+    assert.equal(result.body.data.postId, postId);
+    assert.equal(typeof result.body.data.esVisible, 'boolean');
     commentId = result.body.data.id;
     assert.equal((await send('GET', `/api/posts/comentarios/${commentId}`)).status, 200);
     const visibleComments = await send('GET', `/api/posts/${postId}/comentarios`);
@@ -296,6 +316,25 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       userId: otherUserId,
       fecha: new Date(0)
     });
+
+    const changingWindowComment = await Comment.create({
+      contenido: `changing_window_${suffix}`,
+      postId,
+      userId: otherUserId,
+      fecha: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000)
+    });
+    const originalExpirationMonths = process.env.COMMENT_EXPIRATION_MONTHS;
+    try {
+      process.env.COMMENT_EXPIRATION_MONTHS = '3';
+      let changingWindowResult = await send('GET', `/api/posts/${postId}/comentarios`);
+      assert.ok(changingWindowResult.body.data.some(comment => comment.id === changingWindowComment.id));
+      process.env.COMMENT_EXPIRATION_MONTHS = '1';
+      changingWindowResult = await send('GET', `/api/posts/${postId}/comentarios`);
+      assert.ok(changingWindowResult.body.data.every(comment => comment.id !== changingWindowComment.id));
+    } finally {
+      process.env.COMMENT_EXPIRATION_MONTHS = originalExpirationMonths;
+    }
+
     assert.equal((await send('GET', `/api/posts/comentarios/${expiredComment.id}`)).status, 404);
 
     const listedComments = await send('GET', `/api/posts/${postId}/comentarios`);
@@ -437,17 +476,37 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     });
     assert.equal(cascadeComment.status, 201);
     const cascadeCommentId = cascadeComment.body.data.id;
+    assert.equal((await send(
+      'POST',
+      `/api/users/${cascadeUserId}/following/${otherUserId}`
+    )).status, 201);
 
     assert.equal((await send('DELETE', `/api/users/${cascadeUserId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/${cascadePostId}`)).status, 404);
     assert.equal((await send('GET', `/api/posts/imagenes/${cascadeImageId}`)).status, 404);
     assert.equal((await send('GET', `/api/posts/comentarios/${cascadeCommentId}`)).status, 404);
+    const remainingFollowers = await send('GET', `/api/users/${otherUserId}/followers`);
+    assert.equal(remainingFollowers.status, 200);
+    assert.ok(remainingFollowers.body.data.every(user => user.id !== cascadeUserId));
 
     assert.equal((await send('DELETE', `/api/posts/${postId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/${postId}`)).status, 404);
     assert.equal((await send('DELETE', `/api/tags/${postTagId}`)).status, 200);
     assert.equal((await send('DELETE', `/api/users/${userId}`)).status, 200);
+    const incomingFollower = await send('POST', '/api/users', {
+      nickName: `incoming_follower_${suffix}`
+    });
+    assert.equal(incomingFollower.status, 201);
+    const incomingFollowerId = incomingFollower.body.data.id;
+    assert.equal((await send(
+      'POST',
+      `/api/users/${incomingFollowerId}/following/${otherUserId}`
+    )).status, 201);
     assert.equal((await send('DELETE', `/api/users/${otherUserId}`)).status, 200);
+    const remainingFollowing = await send('GET', `/api/users/${incomingFollowerId}/following`);
+    assert.equal(remainingFollowing.status, 200);
+    assert.deepEqual(remainingFollowing.body.data, []);
+    assert.equal((await send('DELETE', `/api/users/${incomingFollowerId}`)).status, 200);
 
     assert.ok(databaseLogs.some(sql => /\bINSERT\b/i.test(sql)), 'registra INSERT');
     assert.ok(databaseLogs.some(sql => /\bUPDATE\b/i.test(sql)), 'registra UPDATE');

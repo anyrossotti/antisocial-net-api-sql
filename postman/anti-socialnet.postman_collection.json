@@ -62,6 +62,11 @@
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"postman_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users" }
         },
         {
+          "name": "Crear usuario duplicado - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"postman_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users" }
+        },
+        {
           "name": "Crear segundo usuario",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'userBId');"] } }],
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"seguidor_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users" }
@@ -78,6 +83,11 @@
         {
           "name": "Obtener usuario creado",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}" }
+        },
+        {
+          "name": "Obtener usuario con ID inválido - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/no-es-id" }
         },
         {
           "name": "Obtener usuario inexistente - espera 404",
@@ -172,6 +182,11 @@
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
         },
         {
+          "name": "Crear comentario con usuario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"Comentario de prueba\",\n  \"userId\": 999999999\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+        },
+        {
           "name": "Obtener comentario por ID",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
         },
@@ -235,11 +250,6 @@
           "name": "Actualizar etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
           "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags/{{tagId}}" }
-        },
-        {
-          "name": "Eliminar etiqueta",
-          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/{{tagId}}" }
         }
       ]
     },
@@ -293,6 +303,11 @@
           "name": "Eliminar etiqueta creada junto con la publicacion",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/{{postTagId}}" }
+        },
+        {
+          "name": "Eliminar etiqueta independiente",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/{{tagId}}" }
         },
         {
           "name": "Eliminar primer usuario",
