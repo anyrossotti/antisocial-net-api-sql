@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const controllers = require('../controllers');
+
 const validateBody = require('../middlewares/validate-body');
 const validateParams = require('../middlewares/validate-params');
 const uploadImage = require('../middlewares/upload-image');
+
 const postSchemas = require('../schemas/post.schema');
 const tagSchemas = require('../schemas/tag.schema');
 const commentSchemas = require('../schemas/comment.schema');
@@ -19,10 +21,12 @@ router.delete('/:postId/tags/:tagId', validateParams(tagSchemas.postTagParamsSch
 
 router.post('/:postId/imagenes', validateParams(postSchemas.postParamSchema), validateBody(postSchemas.addPostImageSchema), controllers.postController.addImage);
 router.post('/:postId/imagenes/archivo', validateParams(postSchemas.postParamSchema), uploadImage, controllers.postController.uploadImage);
+router.get('/imagenes/:imageId', validateParams(postSchemas.postImageParamsSchema), controllers.postController.getImageById);
 router.delete('/imagenes/:imageId', validateParams(postSchemas.postImageParamsSchema), controllers.postController.removeImage);
 
 router.post('/:postId/comentarios', validateParams(postSchemas.postParamSchema), validateBody(commentSchemas.createCommentSchema), controllers.commentController.createComment);
 router.get('/:postId/comentarios', validateParams(postSchemas.postParamSchema), controllers.commentController.getPostComments);
+router.get('/comentarios/:id', validateParams(userSchemas.userIdSchema), controllers.commentController.getCommentById);
 router.put('/comentarios/:id', validateParams(userSchemas.userIdSchema), validateBody(commentSchemas.updateCommentSchema), controllers.commentController.updateComment);
 router.delete('/comentarios/:id', validateParams(userSchemas.userIdSchema), controllers.commentController.deleteComment);
 

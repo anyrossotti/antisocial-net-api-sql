@@ -34,6 +34,24 @@ const createComment = async (req, res) => {
   }
 };
 
+const getCommentById = async (req, res) => {
+  try {
+    const comment = await Comment.findByPk(req.params.id, {
+      include: [{ model: User, attributes: ['id', 'nickName'] }]
+    });
+    if (!comment || !comment.esVisible) {
+      return res.status(404).json({ error: 'Comentario no encontrado' });
+    }
+
+    return res.status(200).json({ data: comment });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Error interno del servidor',
+      details: error.message
+    });
+  }
+};
+
 
 
 // Obtener comentarios visibles de una publicación
@@ -115,5 +133,5 @@ const deleteComment = async (req, res) => {
 
 
 module.exports = {
-  createComment, getPostComments, deleteComment, updateComment
+  createComment, getCommentById, getPostComments, deleteComment, updateComment
 };

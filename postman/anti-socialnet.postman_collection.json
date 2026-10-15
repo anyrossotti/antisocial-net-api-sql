@@ -1,0 +1,310 @@
+{
+  "info": {
+    "_postman_id": "13c7f004-5547-46f9-9a7c-140a7393aa47",
+    "name": "UnaHur Anti-Social Net - API",
+    "description": "Coleccion de humo para probar la API completa. Ejecutar en orden con Collection Runner; los IDs se guardan automaticamente. Para cargar imagenes, elegir un archivo en las dos solicitudes marcadas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.collectionVariables.unset('captureAs');",
+          "pm.collectionVariables.set('expectedStatus', 200);"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const expectedStatus = Number(pm.collectionVariables.get('expectedStatus'));",
+          "pm.test(`HTTP ${expectedStatus}`, () => pm.response.to.have.status(expectedStatus));",
+          "pm.test('La API no devuelve errores 5xx', () => pm.expect(pm.response.code).to.be.below(500));",
+          "pm.test('La respuesta es JSON', () => pm.response.to.be.json);",
+          "const captureAs = pm.collectionVariables.get('captureAs');",
+          "if (captureAs) {",
+          "  const payload = pm.response.json().data;",
+          "  if (payload && payload.id !== undefined) pm.collectionVariables.set(captureAs, payload.id);",
+          "  if (captureAs === 'postId' && payload && payload.imagenes && payload.imagenes.length) {",
+          "    pm.collectionVariables.set('imageId', payload.imagenes[0].id);",
+          "  }",
+          "  if (captureAs === 'postId' && payload && payload.Tags && payload.Tags.length) {",
+          "    pm.collectionVariables.set('postTagId', payload.Tags[0].id);",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "runId", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "userBId", "value": "" },
+    { "key": "postId", "value": "" },
+    { "key": "imageId", "value": "" },
+    { "key": "postTagId", "value": "" },
+    { "key": "addedImageId", "value": "" },
+    { "key": "tagId", "value": "" },
+    { "key": "commentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Usuarios",
+      "item": [
+        {
+          "name": "Crear usuario principal",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('runId', Date.now().toString());", "pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'userId');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"postman_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "Crear segundo usuario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'userBId');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"seguidor_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "Crear usuario sin nickName - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "Listar usuarios",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users" }
+        },
+        {
+          "name": "Obtener usuario creado",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}" }
+        },
+        {
+          "name": "Obtener usuario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/999999999" }
+        },
+        {
+          "name": "Actualizar usuario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}" }
+        },
+        {
+          "name": "Listar publicaciones del usuario",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
+        }
+      ]
+    },
+    {
+      "name": "02 - Publicaciones e imagenes",
+      "item": [
+        {
+          "name": "Crear publicacion con imagen URL y etiqueta",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'postId');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"descripcion\": \"Publicacion de prueba {{runId}}\",\n  \"imagenes\": [\"https://example.com/imagen-{{runId}}.png\"],\n  \"tags\": [\"coleccion_{{runId}}\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
+        },
+        {
+          "name": "Crear publicacion sin descripcion - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
+        },
+        {
+          "name": "Listar publicaciones",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts" }
+        },
+        {
+          "name": "Obtener publicacion creada",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}" }
+        },
+        {
+          "name": "Obtener imagen de la publicacion",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/imagenes/{{imageId}}" }
+        },
+        {
+          "name": "Obtener imagen inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/imagenes/999999999" }
+        },
+        {
+          "name": "Obtener publicacion inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/999999999" }
+        },
+        {
+          "name": "Actualizar publicacion",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"descripcion\": \"Descripcion actualizada {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}" }
+        },
+        {
+          "name": "Agregar imagen por URL",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'addedImageId');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"url\": \"https://example.com/imagen-extra-{{runId}}.png\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/imagenes" }
+        },
+        {
+          "name": "Eliminar imagen agregada",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/imagenes/{{addedImageId}}" }
+        },
+        {
+          "name": "Cargar archivo de imagen - seleccionar archivo antes de enviar",
+          "description": "En Body > form-data, seleccionar un archivo JPEG/PNG/GIF/WebP en el campo imagen. Limite: 5 MB.",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);"] } }],
+          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "imagen", "type": "file", "src": null }] }, "url": "{{baseUrl}}/api/posts/{{postId}}/imagenes/archivo" }
+        },
+        {
+          "name": "Cargar archivo sin adjunto - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [] }, "url": "{{baseUrl}}/api/posts/{{postId}}/imagenes/archivo" }
+        }
+      ]
+    },
+    {
+      "name": "03 - Comentarios",
+      "item": [
+        {
+          "name": "Crear comentario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'commentId');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"Comentario de prueba {{runId}}\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+        },
+        {
+          "name": "Crear comentario vacio - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+        },
+        {
+          "name": "Obtener comentario por ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
+        },
+        {
+          "name": "Obtener comentario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comentarios/999999999" }
+        },
+        {
+          "name": "Listar comentarios visibles",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+        },
+        {
+          "name": "Actualizar comentario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"Comentario actualizado {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
+        },
+        {
+          "name": "Eliminar comentario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "04 - Etiquetas y relaciones",
+      "item": [
+        {
+          "name": "Crear etiqueta",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'tagId');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags" }
+        },
+        {
+          "name": "Crear etiqueta duplicada - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags" }
+        },
+        {
+          "name": "Listar etiquetas",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tags" }
+        },
+        {
+          "name": "Obtener etiqueta creada",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tags/{{tagId}}" }
+        },
+        {
+          "name": "Publicaciones por etiqueta",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tags/{{tagId}}/posts" }
+        },
+        {
+          "name": "Agregar etiqueta a publicacion",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/tags" }
+        },
+        {
+          "name": "Quitar etiqueta de publicacion",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/{{postId}}/tags/{{tagId}}" }
+        },
+        {
+          "name": "Actualizar etiqueta",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags/{{tagId}}" }
+        },
+        {
+          "name": "Eliminar etiqueta",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/{{tagId}}" }
+        }
+      ]
+    },
+    {
+      "name": "05 - Seguidores",
+      "item": [
+        {
+          "name": "Seguir al segundo usuario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/users/{{userId}}/following/{{userBId}}" }
+        },
+        {
+          "name": "Seguir de nuevo - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/users/{{userId}}/following/{{userBId}}" }
+        },
+        {
+          "name": "Intentar seguirse a si mismo - espera 400",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/users/{{userId}}/following/{{userId}}" }
+        },
+        {
+          "name": "Listar seguidos",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userId}}/following" }
+        },
+        {
+          "name": "Listar seguidores",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users/{{userBId}}/followers" }
+        },
+        {
+          "name": "Dejar de seguir",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}/following/{{userBId}}" }
+        },
+        {
+          "name": "Dejar de seguir sin relacion - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}/following/{{userBId}}" }
+        }
+      ]
+    },
+    {
+      "name": "06 - Limpieza",
+      "item": [
+        {
+          "name": "Eliminar publicacion de prueba",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/{{postId}}" }
+        },
+        {
+          "name": "Eliminar etiqueta creada junto con la publicacion",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/{{postTagId}}" }
+        },
+        {
+          "name": "Eliminar primer usuario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userId}}" }
+        },
+        {
+          "name": "Eliminar segundo usuario",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/{{userBId}}" }
+        }
+      ]
+    }
+  ]
+}

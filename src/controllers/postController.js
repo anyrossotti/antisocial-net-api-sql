@@ -61,6 +61,22 @@ const getPostById = async (req, res) => {
   }
 };
 
+const getImageById = async (req, res) => {
+  try {
+    const image = await Post_Images.findByPk(req.params.imageId);
+    if (!image) {
+      return res.status(404).json({ error: 'Imagen no encontrada' });
+    }
+
+    return res.status(200).json({ data: image });
+  } catch (error) {
+    return res.status(500).json({
+      error: 'Error interno del servidor',
+      details: error.message
+    });
+  }
+};
+
 const createPost = async (req, res) => {
   try {
     const { id } = req.params;
@@ -301,6 +317,7 @@ const addTagToPost = async (req, res) => {
 module.exports = {
   getPosts,
   getPostById,
+  getImageById,
   createPost,
   addImage,
   uploadImage,
