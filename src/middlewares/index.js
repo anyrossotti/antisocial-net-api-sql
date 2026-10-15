@@ -1,0 +1,5 @@
+module.exports = {
+  uploadImage: require('./upload-image'),
+  validateBody: require('./validate-body'),
+  validateParams: require('./validate-params')
+};
