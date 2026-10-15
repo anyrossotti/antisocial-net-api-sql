@@ -1,8 +1,8 @@
 const Joi = require('joi');
 
 const createPostSchema = Joi.object({
-  descripcion: Joi.string().trim().min(1).required(),
-  imagenes: Joi.array().items(Joi.string().uri()).optional(),
+  description: Joi.string().trim().min(1).required(),
+  images: Joi.array().items(Joi.string().uri()).optional(),
   tags: Joi.array().items(Joi.string().trim().min(1)).optional()
 });
 
@@ -23,7 +23,7 @@ const postImageParamsSchema = Joi.object({
 });
 
 const updatePostSchema = Joi.object({
-  descripcion: Joi.string().trim().min(1).required(),
+  description: Joi.string().trim().min(1).required(),
 });
 
 module.exports = {

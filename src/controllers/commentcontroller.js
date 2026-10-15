@@ -4,9 +4,9 @@ const createComment = async (req, res) => {
   try {
     const { postId } = req.params;
     // Como no tenemos un login real (autenticación), pedimos el userId de quien comenta en el body
-    const { userId, contenido } = req.body;
+    const { userId, content } = req.body;
 
-    if (!contenido) return res.status(400).json({ error: 'El contenido del comentario es obligatorio' });
+    if (!content) return res.status(400).json({ error: 'El contenido del comentario es obligatorio' });
     if (!userId) return res.status(400).json({ error: 'El ID del usuario es obligatorio' });
 
     // Validamos que el post y el usuario existan
@@ -17,29 +17,28 @@ const createComment = async (req, res) => {
     if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     // Creamos el comentario
-    const nuevoComentario = await Comment.create({
-      contenido,
+    const newComment = await Comment.create({
+      content,
       postId,
-      userId,
-      fecha: new Date()
+      userId
     });
 
     return res.status(201).json({
-      message: 'Comentario publicado',
-      data: nuevoComentario
+      message: 'Comentario creado exitosamente',
+      data: newComment
     });
 
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno', details: error.message });
+    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
 };
 
 const getCommentById = async (req, res) => {
   try {
     const comment = await Comment.findByPk(req.params.id, {
-      include: [{ model: User, attributes: ['id', 'nickName'] }]
+      include: [{ model: User, as: 'user', attributes: ['id', 'nickName'] }]
     });
-    if (!comment || !comment.esVisible) {
+    if (!comment || !comment.isVisible) {
       return res.status(404).json({ error: 'Comentario no encontrado' });
     }
 
@@ -54,32 +53,28 @@ const getCommentById = async (req, res) => {
 
 
 
-// Obtener comentarios visibles de una publicación
 const getPostComments = async (req, res) => {
   try {
     const { postId } = req.params;
 
-    // 1. Validamos que el post exista
     const post = await Post.findByPk(postId);
     if (!post) {
       return res.status(404).json({ error: 'Publicación no encontrada' });
     }
 
-    // 2. Traemos todos los comentarios asociados a la publicación
     const comments = await Comment.findAll({
       where: { postId },
       include: [
-        { model: User, attributes: ['id', 'nickName'] }
+        { model: User, as: 'user', attributes: ['id', 'nickName'] }
       ],
-      order: [['fecha', 'DESC']]
+      order: [['createdAt', 'DESC']]
     });
 
-    // 3. Filtraciones mediante el atributo virtual esVisible
-    const comentariosVisibles = comments.filter(comment => comment.esVisible);
+    const visibleComments = comments.filter(comment => comment.isVisible);
 
     return res.status(200).json({
       message: 'Comentarios obtenidos exitosamente',
-      data: comentariosVisibles
+      data: visibleComments
     });
 
   } catch (error) {
@@ -91,18 +86,17 @@ const getPostComments = async (req, res) => {
 };
 
 
-// Editar comentario
 const updateComment = async (req, res) => {
   try {
     const { id } = req.params;
-    const { contenido } = req.body;
+    const { content } = req.body;
 
     const comment = await Comment.findByPk(id);
     if (!comment) {
       return res.status(404).json({ error: 'Comentario no encontrado' });
     }
 
-    comment.contenido = contenido;
+    comment.content = content;
     await comment.save();
 
     return res.status(200).json({
@@ -114,7 +108,6 @@ const updateComment = async (req, res) => {
   }
 };
 
-// Eliminar COmentario
 const deleteComment = async (req, res) => {
   try {
     const { id } = req.params;
@@ -125,7 +118,7 @@ const deleteComment = async (req, res) => {
     }
 
     await comment.destroy();
-    return res.status(200).json({ message: 'Comentario eliminado correctamente' });
+    return res.status(200).json({ message: 'Comentario eliminado exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }

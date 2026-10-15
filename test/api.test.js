@@ -88,6 +88,7 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
   await t.test('usuarios y validaciones', async () => {
     let result = await send('POST', '/api/users', { nickName: `user_${suffix}` });
     assert.equal(result.status, 201);
+    assert.equal(result.body.message, 'Usuario creado exitosamente');
     assert.equal(result.body.data.nickName, `user_${suffix}`);
     assert.equal(typeof result.body.data.id, 'number');
     assert.ok(result.body.data.createdAt);
@@ -100,11 +101,11 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
 
     let invalidUser = await send('POST', '/api/users', {});
     assert.equal(invalidUser.status, 400);
-    assert.ok(invalidUser.body.error);
+    assert.deepEqual(invalidUser.body.error, ['"nickName" es obligatorio']);
     assert.equal((await send('POST', '/api/users', { nickName: '   ' })).status, 400);
     invalidUser = await send('POST', '/api/users', { nickName: `user_${suffix}` });
     assert.equal(invalidUser.status, 400);
-    assert.match(invalidUser.body.error, /nickName ya está en uso/);
+    assert.equal(invalidUser.body.error, 'El nickName ya está en uso');
     const users = await send('GET', '/api/users');
     assert.equal(users.status, 200);
     assert.ok(Array.isArray(users.body.data));
@@ -113,7 +114,9 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal(fetchedUser.status, 200);
     assert.deepEqual(fetchedUser.body.data, users.body.data.find(user => user.id === userId));
     assert.equal((await send('GET', '/api/users/999999999')).status, 404);
-    assert.equal((await send('GET', '/api/users/no-es-id')).status, 400);
+    const invalidId = await send('GET', '/api/users/no-es-id');
+    assert.equal(invalidId.status, 400);
+    assert.deepEqual(invalidId.body.error, ['"id" debe ser un número']);
     assert.equal((await send('GET', '/api/users/999999999/posts')).status, 404);
     assert.equal((await send('PUT', `/api/users/${userId}`, {
       nickName: `updated_${suffix}`
@@ -136,41 +139,42 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal((await send('GET', `/api/users/${userId}/posts`)).status, 200);
     assert.equal((await send('POST', `/api/users/${userId}/posts`, {})).status, 400);
     assert.equal((await send('POST', `/api/users/${userId}/posts`, {
-      descripcion: ' ',
-      imagenes: ['not-a-url']
+      description: ' ',
+      images: ['not-a-url']
     })).status, 400);
     assert.equal((await send('POST', '/api/users/999999999/posts', {
-      descripcion: `orphan_${suffix}`
+      description: `orphan_${suffix}`
     })).status, 404);
     assert.equal((await send('POST', '/api/users/no-es-id/posts', {
-      descripcion: `invalid_${suffix}`
+      description: `invalid_${suffix}`
     })).status, 400);
 
     let result = await send('POST', `/api/users/${userId}/posts`, {
-      descripcion: `text_only_${suffix}`
+      description: `text_only_${suffix}`
     });
     assert.equal(result.status, 201);
-    assert.equal(result.body.data.imagenes.length, 0);
+    assert.equal(result.body.data.images.length, 0);
     const textOnlyPostId = result.body.data.id;
 
     result = await send('POST', `/api/users/${userId}/posts`, {
-      descripcion: `post_${suffix}`,
-      imagenes: [`https://example.com/${suffix}.png`],
+      description: `post_${suffix}`,
+      images: [`https://example.com/${suffix}.png`],
       tags: [`tag_post_${suffix}`]
     });
     assert.equal(result.status, 201);
-    assert.equal(result.body.data.descripcion, `post_${suffix}`);
+    assert.equal(result.body.data.description, `post_${suffix}`);
     assert.equal(result.body.data.userId, userId);
-    assert.ok(result.body.data.fechaPublicacion);
-    assert.ok(Array.isArray(result.body.data.imagenes));
-    assert.ok(Array.isArray(result.body.data.Tags));
+    assert.ok(result.body.data.publishedAt);
+    assert.ok(!Object.hasOwn(result.body.data, 'descripcion'));
+    assert.ok(Array.isArray(result.body.data.images));
+    assert.ok(Array.isArray(result.body.data.tags));
     postId = result.body.data.id;
-    assert.equal(result.body.data.imagenes.length, 1);
-    postTagId = result.body.data.Tags[0].id;
-    const createdImageId = result.body.data.imagenes[0].id;
-    assert.equal((await send('GET', `/api/posts/imagenes/${createdImageId}`)).status, 200);
-    assert.equal((await send('GET', '/api/posts/imagenes/999999999')).status, 404);
-    assert.equal((await send('GET', '/api/posts/imagenes/no-es-id')).status, 400);
+    assert.equal(result.body.data.images.length, 1);
+    postTagId = result.body.data.tags[0].id;
+    const createdImageId = result.body.data.images[0].id;
+    assert.equal((await send('GET', `/api/posts/images/${createdImageId}`)).status, 200);
+    assert.equal((await send('GET', '/api/posts/images/999999999')).status, 404);
+    assert.equal((await send('GET', '/api/posts/images/no-es-id')).status, 400);
 
     const posts = await send('GET', '/api/posts');
     assert.equal(posts.status, 200);
@@ -179,65 +183,80 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal((await send('GET', '/api/posts/999999999')).status, 404);
     assert.equal((await send('GET', '/api/posts/no-es-id')).status, 400);
     assert.equal((await send('PUT', `/api/posts/${postId}`, {
-      descripcion: `updated_post_${suffix}`
+      description: `updated_post_${suffix}`
     })).status, 200);
-    assert.equal((await send('PUT', `/api/posts/${postId}`, { descripcion: ' ' })).status, 400);
+    assert.equal((await send('PUT', `/api/posts/${postId}`, { description: ' ' })).status, 400);
     assert.equal((await send('PUT', '/api/posts/999999999', {
-      descripcion: `missing_${suffix}`
+      description: `missing_${suffix}`
     })).status, 404);
     assert.equal((await send('PUT', '/api/posts/no-es-id', {
-      descripcion: `invalid_${suffix}`
+      description: `invalid_${suffix}`
     })).status, 400);
     assert.equal((await send('DELETE', '/api/posts/999999999')).status, 404);
     assert.equal((await send('DELETE', '/api/posts/no-es-id')).status, 400);
 
-    result = await send('POST', `/api/posts/${postId}/imagenes`, {
+    result = await send('POST', `/api/posts/${postId}/images`, {
       url: `https://example.com/extra_${suffix}.png`
     });
     assert.equal(result.status, 201);
     const addedImageId = result.body.data.id;
-    assert.equal((await send('GET', `/api/posts/imagenes/${addedImageId}`)).status, 200);
-    assert.equal((await send('POST', `/api/posts/${postId}/imagenes`, { url: 'bad-url' })).status, 400);
-    assert.equal((await send('POST', '/api/posts/999999999/imagenes', {
+    assert.equal((await send('GET', `/api/posts/images/${addedImageId}`)).status, 200);
+    assert.equal((await send('POST', `/api/posts/${postId}/images`, { url: 'bad-url' })).status, 400);
+    assert.equal((await send('POST', '/api/posts/999999999/images', {
       url: `https://example.com/missing_${suffix}.png`
     })).status, 404);
-    assert.equal((await send('POST', '/api/posts/no-es-id/imagenes', {
+    assert.equal((await send('POST', '/api/posts/no-es-id/images', {
       url: `https://example.com/invalid_${suffix}.png`
     })).status, 400);
-    assert.equal((await send('DELETE', `/api/posts/imagenes/${addedImageId}`)).status, 200);
-    assert.equal((await send('GET', `/api/posts/imagenes/${addedImageId}`)).status, 404);
-    assert.equal((await send('DELETE', '/api/posts/imagenes/999999999')).status, 404);
-    assert.equal((await send('DELETE', '/api/posts/imagenes/no-es-id')).status, 400);
+    assert.equal((await send('DELETE', `/api/posts/images/${addedImageId}`)).status, 200);
+    assert.equal((await send('GET', `/api/posts/images/${addedImageId}`)).status, 404);
+    assert.equal((await send('DELETE', '/api/posts/images/999999999')).status, 404);
+    assert.equal((await send('DELETE', '/api/posts/images/no-es-id')).status, 400);
 
-    const missingFile = await fetch(`${baseUrl}/api/posts/${postId}/imagenes/archivo`, {
+    const missingFile = await fetch(`${baseUrl}/api/posts/${postId}/images/upload`, {
       method: 'POST'
     });
     assert.equal(missingFile.status, 400);
+    assert.deepEqual(await missingFile.json(), {
+      error: 'El archivo de imagen es obligatorio en el campo "image"'
+    });
 
     const imageRequest = (post, content, type, filename = 'test.png') => {
       const form = new FormData();
-      form.append('imagen', new Blob([content], { type }), filename);
-      return fetch(`${baseUrl}/api/posts/${post}/imagenes/archivo`, {
+      form.append('image', new Blob([content], { type }), filename);
+      return fetch(`${baseUrl}/api/posts/${post}/images/upload`, {
         method: 'POST',
         body: form
       });
     };
-    assert.equal((await imageRequest(postId, 'not an image', 'text/plain', 'test.txt')).status, 400);
-    assert.equal((await imageRequest(postId, 'not a PNG', 'image/png')).status, 400);
+    const unsupportedImage = await imageRequest(postId, 'not an image', 'text/plain', 'test.txt');
+    assert.equal(unsupportedImage.status, 400);
+    assert.deepEqual(await unsupportedImage.json(), {
+      error: 'Solo se permiten imágenes JPEG, PNG, GIF o WebP'
+    });
+    const invalidImageContent = await imageRequest(postId, 'not a PNG', 'image/png');
+    assert.equal(invalidImageContent.status, 400);
+    assert.deepEqual(await invalidImageContent.json(), {
+      error: 'El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP válida'
+    });
     assert.equal((await imageRequest('999999999', Buffer.from([
       137, 80, 78, 71, 13, 10, 26, 10
     ]), 'image/png')).status, 404);
-    assert.equal((await imageRequest(
+    const oversizedImage = await imageRequest(
       postId,
       Buffer.alloc(5 * 1024 * 1024 + 1),
       'image/png'
-    )).status, 413);
+    );
+    assert.equal(oversizedImage.status, 413);
+    assert.deepEqual(await oversizedImage.json(), {
+      error: 'La imagen supera el límite de 5 MB'
+    });
 
     const form = new FormData();
-    form.append('imagen', new Blob([
+    form.append('image', new Blob([
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
     ], { type: 'image/png' }), 'test.png');
-    result = await fetch(`${baseUrl}/api/posts/${postId}/imagenes/archivo`, {
+    result = await fetch(`${baseUrl}/api/posts/${postId}/images/upload`, {
       method: 'POST',
       body: form
     });
@@ -246,127 +265,130 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     uploadedImageUrl = upload.data.url;
     uploadedImageId = upload.data.id;
     assert.equal((await fetch(`${baseUrl}${uploadedImageUrl}`)).status, 200);
-    assert.equal((await send('DELETE', `/api/posts/imagenes/${uploadedImageId}`)).status, 200);
-    assert.equal((await send('GET', `/api/posts/imagenes/${uploadedImageId}`)).status, 404);
+    assert.equal((await send('DELETE', `/api/posts/images/${uploadedImageId}`)).status, 200);
+    assert.equal((await send('GET', `/api/posts/images/${uploadedImageId}`)).status, 404);
     assert.equal((await fetch(`${baseUrl}${uploadedImageUrl}`)).status, 404);
 
     assert.equal((await send('DELETE', `/api/posts/${textOnlyPostId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/${textOnlyPostId}`)).status, 404);
   });
 
-  await t.test('comentarios', async () => {
-    assert.equal((await send('GET', '/api/posts/999999999/comentarios')).status, 404);
-    assert.equal((await send('GET', '/api/posts/no-es-id/comentarios')).status, 400);
-    assert.equal((await send('POST', `/api/posts/${postId}/comentarios`, {
-      contenido: '',
+  await t.test('comments', async () => {
+    assert.equal((await send('GET', '/api/posts/999999999/comments')).status, 404);
+    assert.equal((await send('GET', '/api/posts/no-es-id/comments')).status, 400);
+    assert.equal((await send('POST', `/api/posts/${postId}/comments`, {
+      content: '',
       userId: otherUserId
     })).status, 400);
-    assert.equal((await send('POST', `/api/posts/${postId}/comentarios`, {
-      contenido: `missing_user_${suffix}`
+    assert.equal((await send('POST', `/api/posts/${postId}/comments`, {
+      content: `missing_user_${suffix}`
     })).status, 400);
-    assert.equal((await send('POST', `/api/posts/${postId}/comentarios`, {
-      contenido: `invalid_user_${suffix}`,
+    assert.equal((await send('POST', `/api/posts/${postId}/comments`, {
+      content: `invalid_user_${suffix}`,
       userId: 'not-an-id'
     })).status, 400);
-    assert.equal((await send('POST', `/api/posts/${postId}/comentarios`, {
-      contenido: `missing_user_${suffix}`,
+    assert.equal((await send('POST', `/api/posts/${postId}/comments`, {
+      content: `missing_user_${suffix}`,
       userId: 999999999
     })).status, 404);
-    assert.equal((await send('POST', '/api/posts/999999999/comentarios', {
-      contenido: `missing_post_${suffix}`,
+    assert.equal((await send('POST', '/api/posts/999999999/comments', {
+      content: `missing_post_${suffix}`,
       userId: otherUserId
     })).status, 404);
 
-    let result = await send('POST', `/api/posts/${postId}/comentarios`, {
-      contenido: `comment_${suffix}`,
+    let result = await send('POST', `/api/posts/${postId}/comments`, {
+      content: `comment_${suffix}`,
       userId: otherUserId
     });
     assert.equal(result.status, 201);
-    assert.equal(result.body.data.contenido, `comment_${suffix}`);
+    assert.equal(result.body.data.content, `comment_${suffix}`);
     assert.equal(result.body.data.userId, otherUserId);
     assert.equal(result.body.data.postId, postId);
-    assert.equal(typeof result.body.data.esVisible, 'boolean');
+    assert.ok(result.body.data.createdAt);
+    assert.equal(typeof result.body.data.isVisible, 'boolean');
     commentId = result.body.data.id;
-    assert.equal((await send('GET', `/api/posts/comentarios/${commentId}`)).status, 200);
-    const visibleComments = await send('GET', `/api/posts/${postId}/comentarios`);
+    assert.equal((await send('GET', `/api/posts/comments/${commentId}`)).status, 200);
+    const visibleComments = await send('GET', `/api/posts/${postId}/comments`);
     assert.equal(visibleComments.status, 200);
     assert.ok(visibleComments.body.data.some(comment => comment.id === commentId));
-    assert.equal((await send('GET', '/api/posts/comentarios/999999999')).status, 404);
-    assert.equal((await send('GET', '/api/posts/comentarios/no-es-id')).status, 400);
-    assert.equal((await send('PUT', `/api/posts/comentarios/${commentId}`, {
-      contenido: `updated_comment_${suffix}`
+    assert.equal((await send('GET', '/api/posts/comments/999999999')).status, 404);
+    assert.equal((await send('GET', '/api/posts/comments/no-es-id')).status, 400);
+    assert.equal((await send('PUT', `/api/posts/comments/${commentId}`, {
+      content: `updated_comment_${suffix}`
     })).status, 200);
-    assert.equal((await send('PUT', `/api/posts/comentarios/${commentId}`, {
-      contenido: ' '
+    assert.equal((await send('PUT', `/api/posts/comments/${commentId}`, {
+      content: ' '
     })).status, 400);
-    assert.equal((await send('PUT', '/api/posts/comentarios/999999999', {
-      contenido: `missing_${suffix}`
+    assert.equal((await send('PUT', '/api/posts/comments/999999999', {
+      content: `missing_${suffix}`
     })).status, 404);
-    assert.equal((await send('PUT', '/api/posts/comentarios/no-es-id', {
-      contenido: `invalid_${suffix}`
+    assert.equal((await send('PUT', '/api/posts/comments/no-es-id', {
+      content: `invalid_${suffix}`
     })).status, 400);
-    assert.equal((await send('DELETE', `/api/posts/comentarios/${commentId}`)).status, 200);
-    assert.equal((await send('GET', `/api/posts/comentarios/${commentId}`)).status, 404);
-    assert.equal((await send('DELETE', '/api/posts/comentarios/999999999')).status, 404);
-    assert.equal((await send('DELETE', '/api/posts/comentarios/no-es-id')).status, 400);
+    assert.equal((await send('DELETE', `/api/posts/comments/${commentId}`)).status, 200);
+    assert.equal((await send('GET', `/api/posts/comments/${commentId}`)).status, 404);
+    assert.equal((await send('DELETE', '/api/posts/comments/999999999')).status, 404);
+    assert.equal((await send('DELETE', '/api/posts/comments/no-es-id')).status, 400);
 
     const expiredComment = await Comment.create({
-      contenido: `expired_comment_${suffix}`,
+      content: `expired_comment_${suffix}`,
       postId,
       userId: otherUserId,
-      fecha: new Date(0)
+      createdAt: new Date(0)
     });
 
     const changingWindowComment = await Comment.create({
-      contenido: `changing_window_${suffix}`,
+      content: `changing_window_${suffix}`,
       postId,
       userId: otherUserId,
-      fecha: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000)
+      createdAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000)
     });
     const originalExpirationMonths = process.env.COMMENT_EXPIRATION_MONTHS;
     try {
       process.env.COMMENT_EXPIRATION_MONTHS = '3';
-      let changingWindowResult = await send('GET', `/api/posts/${postId}/comentarios`);
+      let changingWindowResult = await send('GET', `/api/posts/${postId}/comments`);
       assert.ok(changingWindowResult.body.data.some(comment => comment.id === changingWindowComment.id));
       process.env.COMMENT_EXPIRATION_MONTHS = '1';
-      changingWindowResult = await send('GET', `/api/posts/${postId}/comentarios`);
+      changingWindowResult = await send('GET', `/api/posts/${postId}/comments`);
       assert.ok(changingWindowResult.body.data.every(comment => comment.id !== changingWindowComment.id));
     } finally {
       process.env.COMMENT_EXPIRATION_MONTHS = originalExpirationMonths;
     }
 
-    assert.equal((await send('GET', `/api/posts/comentarios/${expiredComment.id}`)).status, 404);
+    assert.equal((await send('GET', `/api/posts/comments/${expiredComment.id}`)).status, 404);
 
-    const listedComments = await send('GET', `/api/posts/${postId}/comentarios`);
+    const listedComments = await send('GET', `/api/posts/${postId}/comments`);
     assert.equal(listedComments.status, 200);
     assert.ok(listedComments.body.data.every(comment => comment.id !== expiredComment.id));
 
     const post = await send('GET', `/api/posts/${postId}`);
     assert.equal(post.status, 200);
-    assert.ok(post.body.data.Comments.every(comment => comment.id !== expiredComment.id));
+    assert.ok(post.body.data.comments.every(comment => comment.id !== expiredComment.id));
 
     const posts = await send('GET', '/api/posts');
     assert.equal(posts.status, 200);
     assert.ok(posts.body.data.every(postItem => (
-      postItem.Comments.every(comment => comment.id !== expiredComment.id)
+      postItem.comments.every(comment => comment.id !== expiredComment.id)
     )));
 
     const userPosts = await send('GET', `/api/users/${userId}/posts`);
     assert.equal(userPosts.status, 200);
     assert.ok(userPosts.body.data.every(userPost => (
-      userPost.Comments.every(comment => comment.id !== expiredComment.id)
+      userPost.comments.every(comment => comment.id !== expiredComment.id)
     )));
   });
 
   await t.test('etiquetas y asociación con publicaciones', async () => {
     assert.equal((await send('POST', '/api/tags', {})).status, 400);
-    assert.equal((await send('POST', '/api/tags', { nombre: '  ' })).status, 400);
-    let result = await send('POST', '/api/tags', { nombre: `tag_${suffix}` });
+    assert.equal((await send('POST', '/api/tags', { name: '  ' })).status, 400);
+    let result = await send('POST', '/api/tags', { name: `tag_${suffix}` });
     assert.equal(result.status, 201);
+    assert.equal(result.body.data.name, `tag_${suffix}`);
+    assert.ok(!Object.hasOwn(result.body.data, 'nombre'));
     tagId = result.body.data.id;
 
     assert.equal((await send('POST', '/api/tags', {
-      nombre: `tag_${suffix}`
+      name: `tag_${suffix}`
     })).status, 400);
     const tags = await send('GET', '/api/tags');
     assert.equal(tags.status, 200);
@@ -381,13 +403,13 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal((await send('GET', '/api/tags/no-es-id/posts')).status, 400);
     assert.equal((await send('POST', `/api/posts/${postId}/tags`, {})).status, 400);
     assert.equal((await send('POST', '/api/posts/999999999/tags', {
-      nombre: `tag_${suffix}`
+      name: `tag_${suffix}`
     })).status, 404);
     assert.equal((await send('POST', '/api/posts/no-es-id/tags', {
-      nombre: `tag_${suffix}`
+      name: `tag_${suffix}`
     })).status, 400);
     assert.equal((await send('POST', `/api/posts/${postId}/tags`, {
-      nombre: `tag_${suffix}`
+      name: `tag_${suffix}`
     })).status, 200);
     const associatedPosts = await send('GET', `/api/tags/${tagId}/posts`);
     assert.ok(associatedPosts.body.data.some(post => post.id === postId));
@@ -399,18 +421,18 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal((await send('DELETE', `/api/posts/${postId}/tags/${tagId}`)).status, 200);
     assert.deepEqual((await send('GET', `/api/tags/${tagId}/posts`)).body.data, []);
     assert.equal((await send('PUT', `/api/tags/${tagId}`, {})).status, 400);
-    assert.equal((await send('PUT', `/api/tags/${tagId}`, { nombre: ' ' })).status, 400);
+    assert.equal((await send('PUT', `/api/tags/${tagId}`, { name: ' ' })).status, 400);
     assert.equal((await send('PUT', `/api/tags/${tagId}`, {
-      nombre: `tag_post_${suffix}`
+      name: `tag_post_${suffix}`
     })).status, 400);
     assert.equal((await send('PUT', '/api/tags/999999999', {
-      nombre: `missing_${suffix}`
+      name: `missing_${suffix}`
     })).status, 404);
     assert.equal((await send('PUT', '/api/tags/no-es-id', {
-      nombre: `invalid_${suffix}`
+      name: `invalid_${suffix}`
     })).status, 400);
     assert.equal((await send('PUT', `/api/tags/${tagId}`, {
-      nombre: `updated_tag_${suffix}`
+      name: `updated_tag_${suffix}`
     })).status, 200);
     assert.equal((await send('DELETE', `/api/tags/${tagId}`)).status, 200);
     assert.equal((await send('GET', `/api/tags/${tagId}`)).status, 404);
@@ -464,14 +486,14 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal(cascadeUser.status, 201);
     const cascadeUserId = cascadeUser.body.data.id;
     const cascadePost = await send('POST', `/api/users/${cascadeUserId}/posts`, {
-      descripcion: `cascade_post_${suffix}`,
-      imagenes: [`https://example.com/cascade_${suffix}.png`]
+      description: `cascade_post_${suffix}`,
+      images: [`https://example.com/cascade_${suffix}.png`]
     });
     assert.equal(cascadePost.status, 201);
     const cascadePostId = cascadePost.body.data.id;
-    const cascadeImageId = cascadePost.body.data.imagenes[0].id;
-    const cascadeComment = await send('POST', `/api/posts/${cascadePostId}/comentarios`, {
-      contenido: `cascade_comment_${suffix}`,
+    const cascadeImageId = cascadePost.body.data.images[0].id;
+    const cascadeComment = await send('POST', `/api/posts/${cascadePostId}/comments`, {
+      content: `cascade_comment_${suffix}`,
       userId: otherUserId
     });
     assert.equal(cascadeComment.status, 201);
@@ -483,8 +505,8 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
 
     assert.equal((await send('DELETE', `/api/users/${cascadeUserId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/${cascadePostId}`)).status, 404);
-    assert.equal((await send('GET', `/api/posts/imagenes/${cascadeImageId}`)).status, 404);
-    assert.equal((await send('GET', `/api/posts/comentarios/${cascadeCommentId}`)).status, 404);
+    assert.equal((await send('GET', `/api/posts/images/${cascadeImageId}`)).status, 404);
+    assert.equal((await send('GET', `/api/posts/comments/${cascadeCommentId}`)).status, 404);
     const remainingFollowers = await send('GET', `/api/users/${otherUserId}/followers`);
     assert.equal(remainingFollowers.status, 200);
     assert.ok(remainingFollowers.body.data.every(user => user.id !== cascadeUserId));
@@ -515,6 +537,6 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       databaseLogs.every(sql => !/\bSELECT\b/i.test(sql)),
       'omite las consultas de lectura'
     );
-    assert.ok(uploadedImageUrl, 'se probó la carga de una imagen');
+    assert.ok(uploadedImageUrl, 'se probó la carga de una image');
   });
 });

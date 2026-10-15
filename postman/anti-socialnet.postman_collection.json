@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "13c7f004-5547-46f9-9a7c-140a7393aa47",
     "name": "UnaHur Anti-Social Net - API",
-    "description": "Coleccion de humo para probar la API completa. Ejecutar en orden con Collection Runner; los IDs se guardan automaticamente. Para cargar imagenes, elegir un archivo en las dos solicitudes marcadas.",
+    "description": "Coleccion de humo para probar la API completa. Ejecutar en orden con Collection Runner; los IDs se guardan automaticamente. Para cargar images, elegir un archivo en las dos solicitudes marcadas.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -29,11 +29,11 @@
           "if (captureAs) {",
           "  const payload = pm.response.json().data;",
           "  if (payload && payload.id !== undefined) pm.collectionVariables.set(captureAs, payload.id);",
-          "  if (captureAs === 'postId' && payload && payload.imagenes && payload.imagenes.length) {",
-          "    pm.collectionVariables.set('imageId', payload.imagenes[0].id);",
+          "  if (captureAs === 'postId' && payload && payload.images && payload.images.length) {",
+          "    pm.collectionVariables.set('imageId', payload.images[0].id);",
           "  }",
-          "  if (captureAs === 'postId' && payload && payload.Tags && payload.Tags.length) {",
-          "    pm.collectionVariables.set('postTagId', payload.Tags[0].id);",
+          "  if (captureAs === 'postId' && payload && payload.tags && payload.tags.length) {",
+          "    pm.collectionVariables.set('postTagId', payload.tags[0].id);",
           "  }",
           "}"
         ]
@@ -106,15 +106,15 @@
       ]
     },
     {
-      "name": "02 - Publicaciones e imagenes",
+      "name": "02 - Publicaciones e images",
       "item": [
         {
-          "name": "Crear publicacion con imagen URL y etiqueta",
+          "name": "Crear publicacion con image URL y etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'postId');"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"descripcion\": \"Publicacion de prueba {{runId}}\",\n  \"imagenes\": [\"https://example.com/imagen-{{runId}}.png\"],\n  \"tags\": [\"coleccion_{{runId}}\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Publicacion de prueba {{runId}}\",\n  \"images\": [\"https://example.com/image-{{runId}}.png\"],\n  \"tags\": [\"coleccion_{{runId}}\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
         },
         {
-          "name": "Crear publicacion sin descripcion - espera 400",
+          "name": "Crear publicacion sin description - espera 400",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
         },
@@ -127,13 +127,13 @@
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}" }
         },
         {
-          "name": "Obtener imagen de la publicacion",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/imagenes/{{imageId}}" }
+          "name": "Obtener image de la publicacion",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/images/{{imageId}}" }
         },
         {
-          "name": "Obtener imagen inexistente - espera 404",
+          "name": "Obtener image inexistente - espera 404",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/imagenes/999999999" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/images/999999999" }
         },
         {
           "name": "Obtener publicacion inexistente - espera 404",
@@ -143,28 +143,28 @@
         {
           "name": "Actualizar publicacion",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"descripcion\": \"Descripcion actualizada {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}" }
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Descripcion actualizada {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}" }
         },
         {
-          "name": "Agregar imagen por URL",
+          "name": "Agregar image por URL",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'addedImageId');"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"url\": \"https://example.com/imagen-extra-{{runId}}.png\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/imagenes" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"url\": \"https://example.com/image-extra-{{runId}}.png\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/images" }
         },
         {
-          "name": "Eliminar imagen agregada",
+          "name": "Eliminar image agregada",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/imagenes/{{addedImageId}}" }
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/images/{{addedImageId}}" }
         },
         {
-          "name": "Cargar archivo de imagen - seleccionar archivo antes de enviar",
-          "description": "En Body > form-data, seleccionar un archivo JPEG/PNG/GIF/WebP en el campo imagen. Limite: 5 MB.",
+          "name": "Cargar archivo de image - seleccionar archivo antes de enviar",
+          "description": "En Body > form-data, seleccionar un archivo JPEG/PNG/GIF/WebP en el campo image. Limite: 5 MB.",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);"] } }],
-          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "imagen", "type": "file", "src": null }] }, "url": "{{baseUrl}}/api/posts/{{postId}}/imagenes/archivo" }
+          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "image", "type": "file", "src": null }] }, "url": "{{baseUrl}}/api/posts/{{postId}}/images/upload" }
         },
         {
           "name": "Cargar archivo sin adjunto - espera 400",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
-          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [] }, "url": "{{baseUrl}}/api/posts/{{postId}}/imagenes/archivo" }
+          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [] }, "url": "{{baseUrl}}/api/posts/{{postId}}/images/upload" }
         }
       ]
     },
@@ -174,40 +174,40 @@
         {
           "name": "Crear comentario",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'commentId');"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"Comentario de prueba {{runId}}\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"Comentario de prueba {{runId}}\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comments" }
         },
         {
           "name": "Crear comentario vacio - espera 400",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"\",\n  \"userId\": {{userBId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comments" }
         },
         {
           "name": "Crear comentario con usuario inexistente - espera 404",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"Comentario de prueba\",\n  \"userId\": 999999999\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"Comentario de prueba\",\n  \"userId\": 999999999\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comments" }
         },
         {
           "name": "Obtener comentario por ID",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comments/{{commentId}}" }
         },
         {
           "name": "Obtener comentario inexistente - espera 404",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comentarios/999999999" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comments/999999999" }
         },
         {
-          "name": "Listar comentarios visibles",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}/comentarios" }
+          "name": "Listar comments visibles",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}/comments" }
         },
         {
           "name": "Actualizar comentario",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"contenido\": \"Comentario actualizado {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"Comentario actualizado {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/comments/{{commentId}}" }
         },
         {
           "name": "Eliminar comentario",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/comentarios/{{commentId}}" }
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/comments/{{commentId}}" }
         }
       ]
     },
@@ -217,12 +217,12 @@
         {
           "name": "Crear etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'tagId');"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags" }
         },
         {
           "name": "Crear etiqueta duplicada - espera 400",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 400);"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags" }
         },
         {
           "name": "Listar etiquetas",
@@ -239,7 +239,7 @@
         {
           "name": "Agregar etiqueta a publicacion",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/tags" }
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"tag_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/tags" }
         },
         {
           "name": "Quitar etiqueta de publicacion",
@@ -249,7 +249,7 @@
         {
           "name": "Actualizar etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
-          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"tag_actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags/{{tagId}}" }
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"tag_actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags/{{tagId}}" }
         }
       ]
     },

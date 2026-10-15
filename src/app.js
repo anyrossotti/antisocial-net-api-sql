@@ -26,8 +26,8 @@ app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
     const message = status === 413
-      ? 'La imagen supera el tamaño máximo de 5 MB'
-      : 'La solicitud de carga de imagen es inválida';
+      ? 'La imagen supera el límite de 5 MB'
+      : 'La solicitud de carga de imagen no es válida';
     return res.status(status).json({ error: message });
   }
 
@@ -35,7 +35,7 @@ app.use((err, req, res, next) => {
     return res.status(400).json({ error: err.message });
   }
 
-  console.error('Error no controlado en la solicitud:', err);
+  console.error('Unhandled request error:', err);
   return res.status(err.status >= 400 && err.status < 500 ? err.status : 500).json({
     error: 'Error interno del servidor'
   });

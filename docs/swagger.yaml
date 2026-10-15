@@ -3,13 +3,12 @@ info:
   title: UnaHur Anti-Social Net API
   version: 1.0.0
   description: |
-    API REST del MVP de UnaHur Anti-Social Net. Permite administrar usuarios,
-    publicaciones, imágenes, comentarios, etiquetas y relaciones de seguimiento.
-    Los comentarios cuya antigüedad supera COMMENT_EXPIRATION_MONTHS no se
-    incluyen en las consultas públicas.
+    REST API for the UnaHur Anti-Social Net MVP. It manages users, posts,
+    images, comments, tags, and follow relationships. Comments older than
+    COMMENT_EXPIRATION_MONTHS are excluded from public queries.
 servers:
   - url: http://localhost:3000
-    description: Servidor local
+    description: Local server
 tags:
   - name: Usuarios
   - name: Publicaciones
@@ -112,8 +111,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PostInput'
             example:
-              descripcion: Mi primera publicación
-              imagenes: [https://example.com/foto.png]
+              description: Mi primera publicación
+              images: [https://example.com/foto.png]
               tags: [viajes, unahur]
       responses:
         '201':
@@ -130,7 +129,7 @@ paths:
       summary: Listar las publicaciones de un usuario
       responses:
         '200':
-          description: Publicaciones del usuario con comentarios visibles
+          description: Publicaciones del usuario con comments visibles
           content:
             application/json:
               schema:
@@ -209,7 +208,7 @@ paths:
       summary: Listar todas las publicaciones
       responses:
         '200':
-          description: Publicaciones ordenadas por fecha descendente
+          description: Posts ordered by publishedAt in descending order
           content:
             application/json:
               schema:
@@ -223,7 +222,7 @@ paths:
       summary: Obtener una publicación
       responses:
         '200':
-          description: Publicación con usuario, imágenes, etiquetas y comentarios visibles
+          description: Post with its user, images, tags, and visible comments
           content:
             application/json:
               schema:
@@ -292,12 +291,12 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
-  /api/posts/{postId}/imagenes:
+  /api/posts/{postId}/images:
     parameters:
       - $ref: '#/components/parameters/PostId'
     post:
       tags: [Imágenes]
-      summary: Agregar una imagen mediante URL
+      summary: Agregar una image mediante URL
       requestBody:
         required: true
         content:
@@ -314,21 +313,21 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
-  /api/posts/{postId}/imagenes/archivo:
+  /api/posts/{postId}/images/upload:
     parameters:
       - $ref: '#/components/parameters/PostId'
     post:
       tags: [Imágenes]
-      summary: Subir una imagen al servidor
+      summary: Subir una image al servidor
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [imagen]
+              required: [image]
               properties:
-                imagen:
+                image:
                   type: string
                   format: binary
                   description: JPEG, PNG, GIF o WebP de hasta 5 MB
@@ -348,12 +347,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '500': { $ref: '#/components/responses/InternalError' }
-  /api/posts/imagenes/{imageId}:
+  /api/posts/images/{imageId}:
     parameters:
       - $ref: '#/components/parameters/ImageId'
     get:
       tags: [Imágenes]
-      summary: Obtener una imagen por ID
+      summary: Obtener una image por ID
       responses:
         '200':
           description: Imagen encontrada
@@ -366,13 +365,13 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
       tags: [Imágenes]
-      summary: Eliminar una imagen
+      summary: Eliminar una image
       responses:
         '200': { $ref: '#/components/responses/Message' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
-  /api/posts/{postId}/comentarios:
+  /api/posts/{postId}/comments:
     parameters:
       - $ref: '#/components/parameters/PostId'
     post:
@@ -396,7 +395,7 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
     get:
       tags: [Comentarios]
-      summary: Listar comentarios visibles de una publicación
+      summary: Listar comments visibles de una publicación
       responses:
         '200':
           description: Comentarios no vencidos
@@ -407,7 +406,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
-  /api/posts/comentarios/{id}:
+  /api/posts/comments/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
     get:
@@ -587,29 +586,29 @@ components:
         nickName: { type: string, minLength: 1, example: ana }
     Post:
       type: object
-      required: [id, descripcion, fechaPublicacion, userId]
+      required: [id, description, publishedAt, userId]
       properties:
         id: { type: integer, example: 1 }
-        descripcion: { type: string, minLength: 1 }
-        fechaPublicacion: { type: string, format: date-time }
+        description: { type: string, minLength: 1 }
+        publishedAt: { type: string, format: date-time }
         userId: { type: integer, example: 1 }
-        User: { $ref: '#/components/schemas/UserSummary' }
-        imagenes:
+        user: { $ref: '#/components/schemas/UserSummary' }
+        images:
           type: array
           items: { $ref: '#/components/schemas/Image' }
-        Tags:
+        tags:
           type: array
           items: { $ref: '#/components/schemas/Tag' }
-        Comments:
+        comments:
           type: array
           items: { $ref: '#/components/schemas/Comment' }
     PostInput:
       type: object
-      required: [descripcion]
+      required: [description]
       additionalProperties: false
       properties:
-        descripcion: { type: string, minLength: 1 }
-        imagenes:
+        description: { type: string, minLength: 1 }
+        images:
           type: array
           items: { type: string, format: uri }
         tags:
@@ -617,10 +616,10 @@ components:
           items: { type: string, minLength: 1 }
     PostUpdate:
       type: object
-      required: [descripcion]
+      required: [description]
       additionalProperties: false
       properties:
-        descripcion: { type: string, minLength: 1 }
+        description: { type: string, minLength: 1 }
     Image:
       type: object
       required: [id, url, postId]
@@ -636,42 +635,43 @@ components:
         url: { type: string, format: uri }
     Comment:
       type: object
-      required: [id, contenido, fecha, userId, postId, esVisible]
+      required: [id, content, createdAt, updatedAt, userId, postId, isVisible]
       properties:
         id: { type: integer, example: 1 }
-        contenido: { type: string, minLength: 1 }
-        fecha: { type: string, format: date-time }
+        content: { type: string, minLength: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
         userId: { type: integer, example: 1 }
         postId: { type: integer, example: 1 }
-        esVisible:
+        isVisible:
           type: boolean
-          description: Atributo virtual calculado, no persistido.
-        User: { $ref: '#/components/schemas/UserSummary' }
+          description: Virtual attribute calculated at read time and not persisted.
+        user: { $ref: '#/components/schemas/UserSummary' }
     CommentInput:
       type: object
-      required: [contenido, userId]
+      required: [content, userId]
       additionalProperties: false
       properties:
-        contenido: { type: string, minLength: 1 }
+        content: { type: string, minLength: 1 }
         userId: { type: integer, minimum: 1 }
     CommentUpdate:
       type: object
-      required: [contenido]
+      required: [content]
       additionalProperties: false
       properties:
-        contenido: { type: string, minLength: 1 }
+        content: { type: string, minLength: 1 }
     Tag:
       type: object
-      required: [id, nombre]
+      required: [id, name]
       properties:
         id: { type: integer, example: 1 }
-        nombre: { type: string, minLength: 1, example: viajes }
+        name: { type: string, minLength: 1, example: viajes }
     TagInput:
       type: object
-      required: [nombre]
+      required: [name]
       additionalProperties: false
       properties:
-        nombre: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1 }
     UserSummary:
       type: object
       required: [id, nickName]

@@ -1,16 +1,15 @@
 const { Tag, Post, Post_Images, User } = require('../models');
 
-//Crear Etiqueta
 const createTag = async (req, res) => {
   try {
-    const { nombre } = req.body;
+    const { name } = req.body;
 
-    if (!nombre) {
-      return res.status(400).json({ error: 'El nombre del tag es obligatorio' });
+    if (!name) {
+      return res.status(400).json({ error: 'El nombre de la etiqueta es obligatorio' });
     }
 
     const [tag, created] = await Tag.findOrCreate({
-      where: { nombre: nombre.trim().toLowerCase() }
+      where: { name: name.trim().toLowerCase() }
     });
 
     if (!created) {
@@ -26,7 +25,6 @@ const createTag = async (req, res) => {
   }
 };
 
-// Traer la lista de todas las etiqueteas
 const getTags = async (req, res) => {
   try {
     const tags = await Tag.findAll();
@@ -36,7 +34,6 @@ const getTags = async (req, res) => {
   }
 };
 
-// Obtener una etiqueta por ID
 const getTagById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -52,7 +49,6 @@ const getTagById = async (req, res) => {
   }
 };
 
-// Obtener publis por etiqueta
 const getPostsByTag = async (req, res) => {
   try {
     const { tagId } = req.params;
@@ -61,10 +57,11 @@ const getPostsByTag = async (req, res) => {
       include: [
         {
           model: Post,
+          as: 'posts',
           through: { attributes: [] }, // Oculta la tabla intermedia
           include: [
-            { model: User, attributes: ['id', 'nickName'] },
-            { model: Post_Images, as: 'imagenes' }
+            { model: User, as: 'user', attributes: ['id', 'nickName'] },
+            { model: Post_Images, as: 'images' }
           ]
         }
       ]
@@ -75,8 +72,8 @@ const getPostsByTag = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: `Publicaciones para la etiqueta '${tag.nombre}'`,
-      data: tag.Posts
+      message: `Publicaciones de la etiqueta '${tag.name}'`,
+      data: tag.posts
     });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
@@ -84,24 +81,23 @@ const getPostsByTag = async (req, res) => {
 };
 
 
-// Editar wtiqueta
 const updateTag = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre } = req.body;
-    const nombreNormalizado = nombre.trim().toLowerCase();
+    const { name } = req.body;
+    const normalizedName = name.trim().toLowerCase();
 
     const tag = await Tag.findByPk(id);
     if (!tag) {
       return res.status(404).json({ error: 'Etiqueta no encontrada' });
     }
 
-    const tagExistente = await Tag.findOne({ where: { nombre: nombreNormalizado } });
-    if (tagExistente && tagExistente.id !== tag.id) {
+    const existingTag = await Tag.findOne({ where: { name: normalizedName } });
+    if (existingTag && existingTag.id !== tag.id) {
       return res.status(400).json({ error: 'La etiqueta ya existe' });
     }
 
-    tag.nombre = nombreNormalizado;
+    tag.name = normalizedName;
     await tag.save();
 
     return res.status(200).json({
@@ -114,7 +110,7 @@ const updateTag = async (req, res) => {
     }
     if (error.name === 'SequelizeValidationError') {
       return res.status(400).json({
-        error: 'Datos de etiqueta inválidos',
+        error: 'Datos de la etiqueta inválidos',
         details: error.errors.map(({ message }) => message)
       });
     }
@@ -122,7 +118,6 @@ const updateTag = async (req, res) => {
   }
 };
 
-// Eliminar etiquetea
 const deleteTag = async (req, res) => {
   try {
     const { id } = req.params;
@@ -133,7 +128,7 @@ const deleteTag = async (req, res) => {
     }
 
     await tag.destroy();
-    return res.status(200).json({ message: 'Etiqueta eliminada correctamente' });
+    return res.status(200).json({ message: 'Etiqueta eliminada exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }

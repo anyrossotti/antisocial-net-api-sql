@@ -21,7 +21,7 @@ const createUser = async (req, res) => {
     }
     if (error.name === 'SequelizeValidationError') {
       return res.status(400).json({
-        error: 'Datos de usuario inválidos',
+        error: 'Datos del usuario inválidos',
         details: error.errors.map(({ message }) => message)
       });
     }
@@ -54,44 +54,43 @@ const getUserPosts = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Validamos que el usuario exista
     const user = await User.findByPk(id);
     if (!user) {
       return res.status(404).json({ error: 'Usuario no encontrado' });
     }
 
-    // Buscamos todos los posts del usuario con sus relaciones
     const posts = await Post.findAll({
       where: { userId: id },
       include: [
         {
           model: Post_Images,
-          as: 'imagenes'
+          as: 'images'
         },
         {
           model: Tag,
+          as: 'tags',
           through: { attributes: [] }
         },
         {
           model: Comment,
-          include: [{ model: User, attributes: ['nickName'] }]
+          as: 'comments',
+          include: [{ model: User, as: 'user', attributes: ['nickName'] }]
         }
       ],
-      order: [['fechaPublicacion', 'DESC']]
+      order: [['publishedAt', 'DESC']]
     });
 
-    // Filtramos los comentarios en memoria usando el atributo virtual esVisible
-    const postsConComentariosVisibles = posts.map(post => {
+    const postsWithVisibleComments = posts.map(post => {
       const postPlain = post.get({ plain: true });
-      if (postPlain.Comments) {
-        postPlain.Comments = postPlain.Comments.filter(c => c.esVisible);
+      if (postPlain.comments) {
+        postPlain.comments = postPlain.comments.filter(comment => comment.isVisible);
       }
       return postPlain;
     });
 
     return res.status(200).json({
       message: 'Publicaciones obtenidas exitosamente',
-      data: postsConComentariosVisibles
+      data: postsWithVisibleComments
     });
 
   } catch (error) {
@@ -140,7 +139,7 @@ const followUser = async (req, res) => {
       User.findByPk(targetUserId)
     ]);
     if (!user || !targetUser) {
-      return res.status(404).json({ error: 'Usuario origen o destino no encontrado' });
+      return res.status(404).json({ error: 'Usuario de origen o destino no encontrado' });
     }
 
     const existingFollow = await Follow.findOne({
@@ -152,7 +151,7 @@ const followUser = async (req, res) => {
 
     await user.addFollowing(targetUser);
     return res.status(201).json({
-      message: 'Usuario seguido correctamente',
+      message: 'Usuario seguido exitosamente',
       data: { followerId: user.id, followedId: targetUser.id }
     });
   } catch (error) {
@@ -171,15 +170,15 @@ const unfollowUser = async (req, res) => {
       User.findByPk(targetUserId)
     ]);
     if (!user || !targetUser) {
-      return res.status(404).json({ error: 'Usuario origen o destino no encontrado' });
+      return res.status(404).json({ error: 'Usuario de origen o destino no encontrado' });
     }
 
     const removed = await user.removeFollowing(targetUser);
     if (!removed) {
-      return res.status(404).json({ error: 'La relación de seguimiento no existe' });
+      return res.status(404).json({ error: 'Relación de seguimiento no encontrada' });
     }
 
-    return res.status(200).json({ message: 'Se dejó de seguir al usuario correctamente' });
+    return res.status(200).json({ message: 'Se dejó de seguir al usuario exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -242,11 +241,11 @@ const deleteUser = async (req, res) => {
 
     const posts = await Post.findAll({
       where: { userId: id },
-      include: [{ model: Post_Images, as: 'imagenes', attributes: ['url'] }]
+      include: [{ model: Post_Images, as: 'images', attributes: ['url'] }]
     });
     await user.destroy();
-    await Promise.all(posts.flatMap(post => post.imagenes.map(image => removeLocalUpload(image.url))));
-    return res.status(200).json({ message: 'Usuario eliminado correctamente' });
+    await Promise.all(posts.flatMap(post => post.images.map(image => removeLocalUpload(image.url))));
+    return res.status(200).json({ message: 'Usuario eliminado exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }

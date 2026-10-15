@@ -23,11 +23,11 @@ const implementedOperations = {
   '/api/posts/{id}': ['get', 'put', 'delete'],
   '/api/posts/{postId}/tags': ['post'],
   '/api/posts/{postId}/tags/{tagId}': ['delete'],
-  '/api/posts/{postId}/imagenes': ['post'],
-  '/api/posts/{postId}/imagenes/archivo': ['post'],
-  '/api/posts/imagenes/{imageId}': ['get', 'delete'],
-  '/api/posts/{postId}/comentarios': ['get', 'post'],
-  '/api/posts/comentarios/{id}': ['get', 'put', 'delete'],
+  '/api/posts/{postId}/images': ['post'],
+  '/api/posts/{postId}/images/upload': ['post'],
+  '/api/posts/images/{imageId}': ['get', 'delete'],
+  '/api/posts/{postId}/comments': ['get', 'post'],
+  '/api/posts/comments/{id}': ['get', 'put', 'delete'],
   '/api/tags': ['get', 'post'],
   '/api/tags/{id}': ['get', 'put', 'delete'],
   '/api/tags/{tagId}/posts': ['get']
@@ -58,9 +58,12 @@ test('OpenAPI documents every implemented API operation and response', () => {
     }
   }
 
-  assert.equal(openapi.components.schemas.Comment.properties.esVisible.type, 'boolean');
-  assert.match(openapi.components.schemas.Comment.properties.esVisible.description, /virtual/i);
-  assert.ok(openapi.paths['/api/posts/{postId}/imagenes/archivo'].post.responses['413']);
+  assert.equal(openapi.components.schemas.Comment.properties.isVisible.type, 'boolean');
+  assert.match(openapi.components.schemas.Comment.properties.isVisible.description, /virtual/i);
+  assert.equal(openapi.components.schemas.Post.properties.description.type, 'string');
+  assert.equal(openapi.components.schemas.Tag.properties.name.type, 'string');
+  assert.ok(openapi.paths['/api/posts/{postId}/images/upload'].post.responses['413']);
+  assert.ok(!openapi.paths['/api/posts/{postId}/imagenes']);
 });
 
 test('Postman collection contains expected errors and explicitly cleans test tags', () => {

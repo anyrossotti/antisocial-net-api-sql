@@ -5,10 +5,12 @@ module.exports = (sequelize, DataTypes) => {
   class User extends Model {
     static associate(models) {
       this.hasMany(models.Post, {
+        as: 'posts',
         foreignKey: { name: 'userId', allowNull: false },
         onDelete: 'CASCADE'
       });
       this.hasMany(models.Comment, {
+        as: 'comments',
         foreignKey: { name: 'userId', allowNull: false },
         onDelete: 'CASCADE'
       });

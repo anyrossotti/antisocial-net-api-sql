@@ -21,15 +21,15 @@ router.delete('/:id', middlewares.validateParams(schemas.postIdSchema), controll
 router.post('/:postId/tags', middlewares.validateParams(schemas.postParamSchema), middlewares.validateBody(schemas.addTagSchema), controllers.postController.addTagToPost);
 router.delete('/:postId/tags/:tagId', middlewares.validateParams(schemas.postTagParamsSchema), controllers.postController.removeTagFromPost);
 
-router.post('/:postId/imagenes', middlewares.validateParams(schemas.postParamSchema), middlewares.validateBody(schemas.addPostImageSchema), controllers.postController.addImage);
-router.post('/:postId/imagenes/archivo', middlewares.validateParams(schemas.postParamSchema), middlewares.uploadImage, controllers.postController.uploadImage);
-router.get('/imagenes/:imageId', middlewares.validateParams(schemas.postImageParamsSchema), controllers.postController.getImageById);
-router.delete('/imagenes/:imageId', middlewares.validateParams(schemas.postImageParamsSchema), controllers.postController.removeImage);
+router.post('/:postId/images', middlewares.validateParams(schemas.postParamSchema), middlewares.validateBody(schemas.addPostImageSchema), controllers.postController.addImage);
+router.post('/:postId/images/upload', middlewares.validateParams(schemas.postParamSchema), middlewares.uploadImage, controllers.postController.uploadImage);
+router.get('/images/:imageId', middlewares.validateParams(schemas.postImageParamsSchema), controllers.postController.getImageById);
+router.delete('/images/:imageId', middlewares.validateParams(schemas.postImageParamsSchema), controllers.postController.removeImage);
 
-router.post('/:postId/comentarios', middlewares.validateParams(schemas.postParamSchema), middlewares.validateBody(schemas.createCommentSchema), controllers.commentController.createComment);
-router.get('/:postId/comentarios', middlewares.validateParams(schemas.postParamSchema), controllers.commentController.getPostComments);
-router.get('/comentarios/:id', middlewares.validateParams(schemas.userIdSchema), controllers.commentController.getCommentById);
-router.put('/comentarios/:id', middlewares.validateParams(schemas.userIdSchema), middlewares.validateBody(schemas.updateCommentSchema), controllers.commentController.updateComment);
-router.delete('/comentarios/:id', middlewares.validateParams(schemas.userIdSchema), controllers.commentController.deleteComment);
+router.post('/:postId/comments', middlewares.validateParams(schemas.postParamSchema), middlewares.validateBody(schemas.createCommentSchema), controllers.commentController.createComment);
+router.get('/:postId/comments', middlewares.validateParams(schemas.postParamSchema), controllers.commentController.getPostComments);
+router.get('/comments/:id', middlewares.validateParams(schemas.userIdSchema), controllers.commentController.getCommentById);
+router.put('/comments/:id', middlewares.validateParams(schemas.userIdSchema), middlewares.validateBody(schemas.updateCommentSchema), controllers.commentController.updateComment);
+router.delete('/comments/:id', middlewares.validateParams(schemas.userIdSchema), controllers.commentController.deleteComment);
 
 module.exports = router;

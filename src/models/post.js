@@ -10,25 +10,31 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-       this.belongsTo(models.User, {
-         foreignKey: { name: 'userId', allowNull: false },
-         onDelete: 'CASCADE'
-       });
-       this.hasMany(models.Post_Images, {
-         foreignKey: { name: 'postId', allowNull: false },
-         as: 'imagenes',
-         onDelete: 'CASCADE'
-       });
-       this.hasMany(models.Comment, {
-         foreignKey: { name: 'postId', allowNull: false },
-         onDelete: 'CASCADE'
-       });
-      this.belongsToMany(models.Tag, { through: 'Post_Tags', foreignKey: 'postId' });
+      this.belongsTo(models.User, {
+        as: 'user',
+        foreignKey: { name: 'userId', allowNull: false },
+        onDelete: 'CASCADE'
+      });
+      this.hasMany(models.Post_Images, {
+        foreignKey: { name: 'postId', allowNull: false },
+        as: 'images',
+        onDelete: 'CASCADE'
+      });
+      this.hasMany(models.Comment, {
+        as: 'comments',
+        foreignKey: { name: 'postId', allowNull: false },
+        onDelete: 'CASCADE'
+      });
+      this.belongsToMany(models.Tag, {
+        as: 'tags',
+        through: 'Post_Tags',
+        foreignKey: 'postId'
+      });
     }
   }
   Post.init({
-    descripcion: { type: DataTypes.TEXT, allowNull: false },
-    fechaPublicacion: { type: DataTypes.DATE, defaultValue: DataTypes.NOW, allowNull: false }
+    description: { type: DataTypes.TEXT, allowNull: false },
+    publishedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW, allowNull: false }
 
   }, {
     sequelize,

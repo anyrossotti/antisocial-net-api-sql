@@ -72,10 +72,11 @@ npm start
 npm run dev
 ```
 
-Por defecto, el servidor escucha en `http://localhost:3000`. Al iniciar,
-Sequelize sincroniza los modelos con la base de datos usando
-`sync({ force: false })`: crea las tablas que falten, sin borrar las
-existentes. No se ejecutan migraciones.
+Por defecto, el servidor escucha en `http://localhost:3000`. Antes de
+sincronizar los modelos, el servidor renombra las columnas del
+esquema anterior que estaban en español y conserva las fechas originales de
+los comentarios en `createdAt`. Luego `sync({ force: false })` crea las tablas
+faltantes sin borrar las existentes.
 
 La base SQLite se crea por defecto en
 `src/db/unahur_social.sqlite`; el directorio se crea automáticamente y los
@@ -128,17 +129,17 @@ en [docs/DER.md](../docs/DER.md). También está disponible la imagen del
 | Entidad | Descripción y relaciones principales |
 | --- | --- |
 | `User` | Usuario identificado por un `nickName` único. Tiene publicaciones y comentarios, y participa en relaciones de seguimiento. |
-| `Post` | Publicación con descripción obligatoria y fecha de publicación. Pertenece a un usuario y puede tener imágenes, comentarios y etiquetas. |
+| `Post` | Publicación con `description` obligatoria y fecha `publishedAt`. Pertenece a un usuario y puede tener imágenes, comentarios y etiquetas. |
 | `Post_Images` | Imagen asociada a una publicación. Almacena su URL o la ruta pública del archivo cargado. |
-| `Comment` | Comentario de un usuario sobre una publicación, con contenido y fecha. |
-| `Tag` | Etiqueta reutilizable en distintas publicaciones. Su nombre es único. |
+| `Comment` | Comentario de un usuario sobre una publicación, con `content` y `createdAt`. |
+| `Tag` | Etiqueta reutilizable en distintas publicaciones. Su campo `name` es único. |
 | `Post_Tags` | Asociación muchos-a-muchos entre publicaciones y etiquetas. |
 | `Follow` | Asociación autorreferenciada muchos-a-muchos que relaciona al usuario seguidor con el usuario seguido. |
 
 Las claves foráneas requeridas preservan la integridad de las relaciones. Las
 eliminaciones de usuarios o publicaciones limpian sus registros dependientes.
-`Comment.esVisible` no es una columna persistida: es un atributo virtual de
-Sequelize calculado con la fecha del comentario y `COMMENT_EXPIRATION_MONTHS`.
+`Comment.isVisible` no es una columna persistida: es un atributo virtual de
+Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
 
 ## Reglas de negocio y validaciones
 
@@ -152,7 +153,7 @@ Sequelize calculado con la fecha del comentario y `COMMENT_EXPIRATION_MONTHS`.
 - Los nombres de etiquetas se normalizan a minúsculas en las operaciones que
   las crean o asocian. Una etiqueta se puede reutilizar en varias
   publicaciones.
-- Un comentario es visible si su fecha es igual o posterior al límite
+- Un comentario es visible si su `createdAt` es igual o posterior al límite
   obtenido al restar `COMMENT_EXPIRATION_MONTHS` meses calendario a la fecha
   actual. Se oculta en las consultas de publicaciones y comentarios, pero no
   se elimina de la base de datos. El cálculo ajusta el día cuando el mes de
@@ -174,14 +175,14 @@ Sequelize calculado con la fecha del comentario y `COMMENT_EXPIRATION_MONTHS`.
 | Solicitud | Campos | Validación |
 | --- | --- | --- |
 | Crear o actualizar usuario | `nickName` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
-| Crear publicación | `descripcion` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
-| Crear publicación | `imagenes` | Opcional; array de URI. |
+| Crear publicación | `description` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear publicación | `images` | Opcional; array de URI. |
 | Crear publicación | `tags` | Opcional; array de textos no vacíos después de recortar espacios. |
-| Actualizar publicación | `descripcion` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Actualizar publicación | `description` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
 | Agregar imagen por URL | `url` | URI obligatoria. |
-| Crear comentario | `contenido`, `userId` | Contenido no vacío y `userId` entero positivo; ambos obligatorios. |
-| Actualizar comentario | `contenido` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
-| Crear, actualizar o asociar etiqueta | `nombre` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear comentario | `content`, `userId` | Contenido no vacío y `userId` entero positivo; ambos obligatorios. |
+| Actualizar comentario | `content` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear, actualizar o asociar etiqueta | `name` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
 | Parámetros de ruta | `id`, `postId`, `tagId`, `imageId`, `targetUserId` | Enteros positivos. |
 
 La validación de estructura no sustituye la validación de integridad
@@ -214,7 +215,7 @@ con `Content-Type: application/json`, salvo la carga de archivos, que usa
 | `GET` | `/api/users/:id` | Obtener usuario por ID. |
 | `PUT` | `/api/users/:id` | Actualizar `nickName`. |
 | `DELETE` | `/api/users/:id` | Eliminar usuario y sus datos dependientes. |
-| `POST` | `/api/users/:id/posts` | Crear publicación. Cuerpo: `{"descripcion":"...","imagenes":["https://..."],"tags":["viajes"]}`; solo `descripcion` es obligatoria. |
+| `POST` | `/api/users/:id/posts` | Crear publicación. Cuerpo: `{"description":"...","images":["https://..."],"tags":["viajes"]}`; solo `description` es obligatoria. |
 | `GET` | `/api/users/:id/posts` | Listar publicaciones del usuario con sus relaciones y comentarios visibles. |
 | `GET` | `/api/posts` | Listar publicaciones con sus relaciones y comentarios visibles. |
 | `GET` | `/api/posts/:id` | Obtener publicación con usuario, imágenes, tags y comentarios visibles. |
@@ -225,32 +226,32 @@ con `Content-Type: application/json`, salvo la carga de archivos, que usa
 
 | Método | Endpoint | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/posts/:postId/imagenes` | Asociar una imagen por URL. Cuerpo: `{"url":"https://..."}`. |
-| `GET` | `/api/posts/imagenes/:imageId` | Obtener el registro de imagen por ID. |
-| `DELETE` | `/api/posts/imagenes/:imageId` | Quitar la imagen de la publicación. |
-| `POST` | `/api/posts/:postId/imagenes/archivo` | **Bonus:** cargar un archivo en el campo `imagen` de un formulario `multipart/form-data`. |
+| `POST` | `/api/posts/:postId/images` | Asociar una imagen por URL. Cuerpo: `{"url":"https://..."}`. |
+| `GET` | `/api/posts/images/:imageId` | Obtener el registro de imagen por ID. |
+| `DELETE` | `/api/posts/images/:imageId` | Quitar la imagen de la publicación. |
+| `POST` | `/api/posts/:postId/images/upload` | **Bonus:** cargar un archivo en el campo `image` de un formulario `multipart/form-data`. |
 
 ### Comentarios
 
 | Método | Endpoint | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/posts/:postId/comentarios` | Crear comentario. Cuerpo: `{"contenido":"...","userId":1}`. |
-| `GET` | `/api/posts/:postId/comentarios` | Listar comentarios visibles de la publicación. |
-| `GET` | `/api/posts/comentarios/:id` | Obtener un comentario si aún es visible. |
-| `PUT` | `/api/posts/comentarios/:id` | Actualizar contenido. Cuerpo: `{"contenido":"..."}`. |
-| `DELETE` | `/api/posts/comentarios/:id` | Eliminar comentario. |
+| `POST` | `/api/posts/:postId/comments` | Crear comentario. Cuerpo: `{"content":"...","userId":1}`. |
+| `GET` | `/api/posts/:postId/comments` | Listar comentarios visibles de la publicación. |
+| `GET` | `/api/posts/comments/:id` | Obtener un comentario si aún es visible. |
+| `PUT` | `/api/posts/comments/:id` | Actualizar contenido. Cuerpo: `{"content":"..."}`. |
+| `DELETE` | `/api/posts/comments/:id` | Eliminar comentario. |
 
 ### Etiquetas
 
 | Método | Endpoint | Descripción |
 | --- | --- | --- |
-| `POST` | `/api/tags` | Crear etiqueta. Cuerpo: `{"nombre":"viajes"}`. |
+| `POST` | `/api/tags` | Crear etiqueta. Cuerpo: `{"name":"viajes"}`. |
 | `GET` | `/api/tags` | Listar etiquetas. |
 | `GET` | `/api/tags/:id` | Obtener etiqueta por ID. |
 | `PUT` | `/api/tags/:id` | Renombrar etiqueta. |
 | `DELETE` | `/api/tags/:id` | Eliminar etiqueta. |
 | `GET` | `/api/tags/:tagId/posts` | Listar publicaciones asociadas a la etiqueta. |
-| `POST` | `/api/posts/:postId/tags` | Crear o reutilizar una etiqueta y asociarla a la publicación. Cuerpo: `{"nombre":"viajes"}`. |
+| `POST` | `/api/posts/:postId/tags` | Crear o reutilizar una etiqueta y asociarla a la publicación. Cuerpo: `{"name":"viajes"}`. |
 | `DELETE` | `/api/posts/:postId/tags/:tagId` | Quitar la asociación entre etiqueta y publicación. |
 
 ### Seguimiento (bonus)
@@ -282,7 +283,7 @@ una lista de errores de validación:
 
 ```json
 {
-  "error": ["\"nickName\" is required"]
+  "error": ["\"nickName\" es obligatorio"]
 }
 ```
 
@@ -310,8 +311,9 @@ npm test
 Las pruebas usan `node:test`, una base SQLite temporal y un servidor HTTP en un
 puerto disponible. Verifican la API y sus validaciones, reglas de visibilidad
 de comentarios, configuración de expiración, relaciones y borrados en
-cascada, carga de archivos, y la correspondencia de OpenAPI y Postman con las
-rutas documentadas. No utilizan la base SQLite de desarrollo.
+cascada, migración de columnas heredadas, carga de archivos, y la
+correspondencia de OpenAPI y Postman con las rutas documentadas. No utilizan
+la base SQLite de desarrollo.
 
 La colección Postman está en
 [postman/anti-socialnet.postman_collection.json](../postman/anti-socialnet.postman_collection.json).
@@ -325,7 +327,7 @@ Para ejecutarla manualmente:
    creados para usarlos en las solicitudes siguientes; la carpeta
    **06 - Limpieza** elimina los datos de prueba.
 5. Para ejecutar la carga de archivo, seleccioná una imagen JPEG, PNG, GIF o
-   WebP de hasta 5 MB en el campo `imagen`. La solicitud siguiente comprueba
+   WebP de hasta 5 MB en el campo `image`. La solicitud siguiente comprueba
    el caso sin archivo.
 
 ## Estructura del proyecto
@@ -361,5 +363,6 @@ Para ejecutarla manualmente:
     ├── api.test.js                    # Pruebas de integración HTTP
     ├── commentExpiration.test.js      # Validación de configuración
     ├── commentVisibility.test.js      # Cálculo de visibilidad
+    ├── legacyAttributeMigration.test.js # Renombrado de columnas antiguas
     └── openapi.test.js                # Contratos OpenAPI y Postman
 ```

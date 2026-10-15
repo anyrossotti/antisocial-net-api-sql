@@ -4,12 +4,13 @@ const fs = require('node:fs/promises');
 const { isSupportedImage, removeLocalUpload } = require('../config/imageStorage');
 
 const postIncludes = () => [
-  { model: User, attributes: ['id', 'nickName'] },
-  { model: Post_Images, as: 'imagenes' },
-  { model: Tag, through: { attributes: [] } },
+  { model: User, as: 'user', attributes: ['id', 'nickName'] },
+  { model: Post_Images, as: 'images' },
+  { model: Tag, as: 'tags', through: { attributes: [] } },
   {
     model: Comment,
-    include: [{ model: User, attributes: ['id', 'nickName'] }]
+    as: 'comments',
+    include: [{ model: User, as: 'user', attributes: ['id', 'nickName'] }]
   }
 ];
 
@@ -17,13 +18,13 @@ const getPosts = async (req, res) => {
   try {
     const posts = await Post.findAll({
       include: postIncludes(),
-      order: [['fechaPublicacion', 'DESC']]
+      order: [['publishedAt', 'DESC']]
     });
 
     const postsData = posts.map(post => {
       const postData = post.get({ plain: true });
-      if (postData.Comments) {
-        postData.Comments = postData.Comments.filter(comment => comment.esVisible);
+      if (postData.comments) {
+        postData.comments = postData.comments.filter(comment => comment.isVisible);
       }
       return postData;
     });
@@ -48,8 +49,8 @@ const getPostById = async (req, res) => {
     }
 
     const postData = post.get({ plain: true });
-    if (postData.Comments) {
-      postData.Comments = postData.Comments.filter(comment => comment.esVisible);
+    if (postData.comments) {
+      postData.comments = postData.comments.filter(comment => comment.isVisible);
     }
 
     return res.status(200).json({ data: postData });
@@ -80,20 +81,20 @@ const getImageById = async (req, res) => {
 const createPost = async (req, res) => {
   try {
     const { id } = req.params;
-    const { descripcion, imagenes, tags } = req.body;
+    const { description, images, tags } = req.body;
 
-    const postCompleto = await sequelize.transaction(async (transaction) => {
+    const completePost = await sequelize.transaction(async (transaction) => {
       const user = await User.findByPk(id, { transaction });
       if (!user) return null;
 
       const newPost = await Post.create({
-        descripcion,
-        fechaPublicacion: new Date(),
+        description,
+        publishedAt: new Date(),
         userId: id
       }, { transaction });
 
-      if (imagenes?.length) {
-        await Post_Images.bulkCreate(imagenes.map(url => ({
+      if (images?.length) {
+        await Post_Images.bulkCreate(images.map(url => ({
           url,
           postId: newPost.id
         })), { transaction });
@@ -102,9 +103,9 @@ const createPost = async (req, res) => {
       if (tags?.length) {
         const tagInstances = [];
 
-        for (const nombreTag of tags) {
+        for (const tagName of tags) {
           const [tag] = await Tag.findOrCreate({
-            where: { nombre: nombreTag.toLowerCase() },
+            where: { name: tagName.toLowerCase() },
             transaction
           });
           tagInstances.push(tag);
@@ -115,20 +116,20 @@ const createPost = async (req, res) => {
 
       return Post.findByPk(newPost.id, {
         include: [
-          { model: Post_Images, as: 'imagenes' },
-          { model: Tag, through: { attributes: [] } }
+          { model: Post_Images, as: 'images' },
+          { model: Tag, as: 'tags', through: { attributes: [] } }
         ],
         transaction
       });
     });
 
-    if (!postCompleto) {
+    if (!completePost) {
       return res.status(404).json({ error: 'Usuario no encontrado' });
     }
 
     return res.status(201).json({
       message: 'Publicación creada exitosamente',
-      data: postCompleto
+      data: completePost
     });
 
   } catch (error) {
@@ -154,12 +155,12 @@ const addImage = async (req, res) => {
     if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
 
     // Creamos la nueva imagen
-    const nuevaImagen = await Post_Images.create({
+    const newImage = await Post_Images.create({
       url,
       postId
     });
 
-    return res.status(201).json({ message: 'Imagen agregada con éxito', data: nuevaImagen });
+    return res.status(201).json({ message: 'Imagen agregada exitosamente', data: newImage });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -167,7 +168,7 @@ const addImage = async (req, res) => {
 
 const uploadImage = async (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: 'El archivo de imagen es obligatorio en el campo "imagen"' });
+    return res.status(400).json({ error: 'El archivo de imagen es obligatorio en el campo "image"' });
   }
 
   try {
@@ -180,14 +181,14 @@ const uploadImage = async (req, res) => {
     const imageBuffer = await fs.readFile(req.file.path);
     if (!isSupportedImage(imageBuffer, req.file.mimetype)) {
       await fs.rm(req.file.path, { force: true });
-      return res.status(400).json({ error: 'El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP' });
+      return res.status(400).json({ error: 'El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP válida' });
     }
 
     const image = await Post_Images.create({
       url: `/uploads/${req.file.filename}`,
       postId: post.id
     });
-    return res.status(201).json({ message: 'Imagen cargada correctamente', data: image });
+    return res.status(201).json({ message: 'Imagen cargada exitosamente', data: image });
   } catch (error) {
     await fs.rm(req.file.path, { force: true });
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
@@ -201,15 +202,15 @@ const removeImage = async (req, res) => {
     const { imageId } = req.params;
 
     // Buscamos la imagen directamente por su ID
-    const imagen = await Post_Images.findByPk(imageId);
-    if (!imagen) return res.status(404).json({ error: 'Imagen no encontrada' });
+    const image = await Post_Images.findByPk(imageId);
+    if (!image) return res.status(404).json({ error: 'Imagen no encontrada' });
 
     // La eliminamos de la base de datos
-    const url = imagen.url;
-    await imagen.destroy();
+    const url = image.url;
+    await image.destroy();
     await removeLocalUpload(url);
 
-    return res.status(200).json({ message: 'Imagen eliminada correctamente' });
+    return res.status(200).json({ message: 'Imagen eliminada exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -231,7 +232,7 @@ const deletePost = async (req, res) => {
     await post.destroy();
     await Promise.all(images.map(image => removeLocalUpload(image.url)));
 
-    return res.status(200).json({ message: 'Publicación eliminada correctamente' });
+    return res.status(200).json({ message: 'Publicación eliminada exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -242,14 +243,14 @@ const deletePost = async (req, res) => {
 const updatePost = async (req, res) => {
   try {
     const { id } = req.params;
-    const { descripcion } = req.body;
+    const { description } = req.body;
 
     const post = await Post.findByPk(id);
     if (!post) {
       return res.status(404).json({ error: 'Publicación no encontrada' });
     }
 
-    post.descripcion = descripcion;
+    post.description = description;
     await post.save();
 
     return res.status(200).json({
@@ -279,7 +280,7 @@ const removeTagFromPost = async (req, res) => {
     // Utiliza el método Mixin generado por Sequelize para desasociar en la tabla intermedia
     await post.removeTag(tag);
 
-    return res.status(200).json({ message: 'Etiqueta removida de la publicación correctamente' });
+    return res.status(200).json({ message: 'Etiqueta quitada de la publicación exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -292,21 +293,21 @@ const removeTagFromPost = async (req, res) => {
 const addTagToPost = async (req, res) => {
   try {
     const { postId } = req.params;
-    const { nombre } = req.body; // Recibimos el nombre del tag
+    const { name } = req.body;
 
     const post = await Post.findByPk(postId);
     if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
 
     // NORMALIZACIÓN: Siempre a minúsculas y sin espacios extra
-    const tagNombreNormalizado = nombre.trim().toLowerCase();
+    const normalizedName = name.trim().toLowerCase();
 
     // Buscamos o creamos la etiqueta
-    const [tag] = await Tag.findOrCreate({ where: { nombre: tagNombreNormalizado } });
+    const [tag] = await Tag.findOrCreate({ where: { name: normalizedName } });
 
     // Asociamos
     await post.addTag(tag);
 
-    return res.status(200).json({ message: 'Etiqueta agregada a la publicación', data: tag });
+    return res.status(200).json({ message: 'Etiqueta agregada a la publicación exitosamente', data: tag });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }

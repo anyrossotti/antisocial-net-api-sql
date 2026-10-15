@@ -7,10 +7,12 @@ module.exports = (sequelize, DataTypes) => {
   class Comment extends Model {
     static associate(models) {
       this.belongsTo(models.User, {
+        as: 'user',
         foreignKey: { name: 'userId', allowNull: false },
         onDelete: 'CASCADE'
       });
       this.belongsTo(models.Post, {
+        as: 'post',
         foreignKey: { name: 'postId', allowNull: false },
         onDelete: 'CASCADE'
       });
@@ -18,20 +20,14 @@ module.exports = (sequelize, DataTypes) => {
   }
 
   Comment.init({
-    contenido: {
+    content: {
       type: DataTypes.TEXT,
       allowNull: false
     },
-    fecha: {
-      type: DataTypes.DATE,
-      defaultValue: DataTypes.NOW,
-      allowNull: false
-    },
-    // ATRIBUTO VIRTUAL
-    esVisible: {
+    isVisible: {
       type: DataTypes.VIRTUAL,
       get() {
-        return isCommentVisible(this.fecha, getCommentExpirationMonths());
+        return isCommentVisible(this.createdAt, getCommentExpirationMonths());
       }
     }
   }, {

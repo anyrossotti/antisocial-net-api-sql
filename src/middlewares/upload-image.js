@@ -24,11 +24,11 @@ module.exports = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, callback) => {
     if (!supportedImageTypes.has(file.mimetype)) {
-      const error = new Error('Solo se admiten imágenes JPEG, PNG, GIF o WebP');
+      const error = new Error('Solo se permiten imágenes JPEG, PNG, GIF o WebP');
       error.status = 400;
       return callback(error);
     }
 
     return callback(null, true);
   }
-}).single('imagen');
+}).single('image');

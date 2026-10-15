@@ -10,11 +10,15 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      this.belongsToMany(models.Post, { through: 'Post_Tags', foreignKey: 'tagId' });
+      this.belongsToMany(models.Post, {
+        as: 'posts',
+        through: 'Post_Tags',
+        foreignKey: 'tagId'
+      });
     }
   }
   Tag.init({
-    nombre: { type: DataTypes.STRING, allowNull: false, unique: true }
+    name: { type: DataTypes.STRING, allowNull: false, unique: true }
   }, {
     sequelize,
     modelName: 'Tag',

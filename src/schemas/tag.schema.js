@@ -1,7 +1,7 @@
 const Joi = require('joi');
 
 const createTagSchema = Joi.object({
-  nombre: Joi.string().trim().min(1).required(),
+  name: Joi.string().trim().min(1).required(),
 });
 
 const postTagParamsSchema = Joi.object({
