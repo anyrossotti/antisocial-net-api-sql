@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const swaggerUi = require('swagger-ui-express');
@@ -8,7 +9,9 @@ const YAML = require('js-yaml');
 const { uploadDirectory } = require('./config/imageStorage');
 
 const app = express();
-const swaggerDocument = YAML.load(path.resolve(__dirname, '../docs/swagger.yaml'));
+const swaggerDocument = YAML.load(
+  fs.readFileSync(path.resolve(__dirname, '../docs/swagger.yaml'), 'utf8')
+);
 
 app.use(express.json());
 app.use('/uploads', express.static(uploadDirectory, { dotfiles: 'deny', index: false }));

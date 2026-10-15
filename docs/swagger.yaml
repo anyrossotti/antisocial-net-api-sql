@@ -1,0 +1,775 @@
+openapi: 3.0.3
+info:
+  title: UnaHur Anti-Social Net API
+  version: 1.0.0
+  description: |
+    API REST del MVP de UnaHur Anti-Social Net. Permite administrar usuarios,
+    publicaciones, imágenes, comentarios, etiquetas y relaciones de seguimiento.
+    Los comentarios cuya antigüedad supera COMMENT_EXPIRATION_MONTHS no se
+    incluyen en las consultas públicas.
+servers:
+  - url: http://localhost:3000
+    description: Servidor local
+tags:
+  - name: Usuarios
+  - name: Publicaciones
+  - name: Imágenes
+  - name: Comentarios
+  - name: Etiquetas
+  - name: Seguimiento
+paths:
+  /api/users:
+    post:
+      tags: [Usuarios]
+      summary: Crear un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+            example:
+              nickName: ana
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      tags: [Usuarios]
+      summary: Listar usuarios
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Usuarios]
+      summary: Obtener un usuario
+      responses:
+        '200':
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [Usuarios]
+      summary: Actualizar el nickName de un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '200':
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Usuarios]
+      summary: Eliminar un usuario y sus relaciones dependientes
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/users/{id}/posts:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Publicaciones]
+      summary: Crear una publicación para un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+            example:
+              descripcion: Mi primera publicación
+              imagenes: [https://example.com/foto.png]
+              tags: [viajes, unahur]
+      responses:
+        '201':
+          description: Publicación creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      tags: [Publicaciones]
+      summary: Listar las publicaciones de un usuario
+      responses:
+        '200':
+          description: Publicaciones del usuario con comentarios visibles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostsResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/users/{id}/followers:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Seguimiento]
+      summary: Listar seguidores de un usuario
+      responses:
+        '200':
+          description: Seguidores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/users/{id}/following:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Seguimiento]
+      summary: Listar usuarios seguidos
+      responses:
+        '200':
+          description: Usuarios seguidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/users/{id}/following/{targetUserId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: targetUserId
+        in: path
+        required: true
+        description: ID del usuario que se desea seguir o dejar de seguir
+        schema: { type: integer, minimum: 1 }
+    post:
+      tags: [Seguimiento]
+      summary: Seguir a otro usuario
+      responses:
+        '201':
+          description: Seguimiento creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data:
+                    $ref: '#/components/schemas/Follow'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Seguimiento]
+      summary: Dejar de seguir a otro usuario
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts:
+    get:
+      tags: [Publicaciones]
+      summary: Listar todas las publicaciones
+      responses:
+        '200':
+          description: Publicaciones ordenadas por fecha descendente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostsResponse'
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Publicaciones]
+      summary: Obtener una publicación
+      responses:
+        '200':
+          description: Publicación con usuario, imágenes, etiquetas y comentarios visibles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [Publicaciones]
+      summary: Actualizar la descripción de una publicación
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '200':
+          description: Publicación actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Publicaciones]
+      summary: Eliminar una publicación
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/{postId}/tags:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [Etiquetas]
+      summary: Agregar una etiqueta a una publicación
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '200':
+          description: Etiqueta asociada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/{postId}/tags/{tagId}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/TagId'
+    delete:
+      tags: [Etiquetas]
+      summary: Quitar una etiqueta de una publicación
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/{postId}/imagenes:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [Imágenes]
+      summary: Agregar una imagen mediante URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageInput'
+      responses:
+        '201':
+          description: Imagen asociada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/{postId}/imagenes/archivo:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [Imágenes]
+      summary: Subir una imagen al servidor
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagen]
+              properties:
+                imagen:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, GIF o WebP de hasta 5 MB
+      responses:
+        '201':
+          description: Imagen cargada y asociada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: Archivo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/imagenes/{imageId}:
+    parameters:
+      - $ref: '#/components/parameters/ImageId'
+    get:
+      tags: [Imágenes]
+      summary: Obtener una imagen por ID
+      responses:
+        '200':
+          description: Imagen encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Imágenes]
+      summary: Eliminar una imagen
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/{postId}/comentarios:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [Comentarios]
+      summary: Crear un comentario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: Comentario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      tags: [Comentarios]
+      summary: Listar comentarios visibles de una publicación
+      responses:
+        '200':
+          description: Comentarios no vencidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentsResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/posts/comentarios/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Comentarios]
+      summary: Obtener un comentario visible
+      responses:
+        '200':
+          description: Comentario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [Comentarios]
+      summary: Actualizar un comentario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentUpdate'
+      responses:
+        '200':
+          description: Comentario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Comentarios]
+      summary: Eliminar un comentario
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/tags:
+    post:
+      tags: [Etiquetas]
+      summary: Crear una etiqueta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '201':
+          description: Etiqueta creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      tags: [Etiquetas]
+      summary: Listar etiquetas
+      responses:
+        '200':
+          description: Lista de etiquetas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tag'
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/tags/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Etiquetas]
+      summary: Obtener una etiqueta
+      responses:
+        '200':
+          description: Etiqueta encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    put:
+      tags: [Etiquetas]
+      summary: Actualizar una etiqueta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '200':
+          description: Etiqueta actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Etiquetas]
+      summary: Eliminar una etiqueta
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /api/tags/{tagId}/posts:
+    parameters:
+      - $ref: '#/components/parameters/TagId'
+    get:
+      tags: [Etiquetas]
+      summary: Listar publicaciones de una etiqueta
+      responses:
+        '200':
+          description: Publicaciones asociadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostsResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico
+      schema: { type: integer, minimum: 1 }
+    PostId:
+      name: postId
+      in: path
+      required: true
+      description: Identificador de la publicación
+      schema: { type: integer, minimum: 1 }
+    TagId:
+      name: tagId
+      in: path
+      required: true
+      description: Identificador de la etiqueta
+      schema: { type: integer, minimum: 1 }
+    ImageId:
+      name: imageId
+      in: path
+      required: true
+      description: Identificador de la imagen
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    User:
+      type: object
+      required: [id, nickName, createdAt, updatedAt]
+      properties:
+        id: { type: integer, example: 1 }
+        nickName: { type: string, minLength: 1, example: ana }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    UserInput:
+      type: object
+      required: [nickName]
+      additionalProperties: false
+      properties:
+        nickName: { type: string, minLength: 1, example: ana }
+    Post:
+      type: object
+      required: [id, descripcion, fechaPublicacion, userId]
+      properties:
+        id: { type: integer, example: 1 }
+        descripcion: { type: string, minLength: 1 }
+        fechaPublicacion: { type: string, format: date-time }
+        userId: { type: integer, example: 1 }
+        User: { $ref: '#/components/schemas/UserSummary' }
+        imagenes:
+          type: array
+          items: { $ref: '#/components/schemas/Image' }
+        Tags:
+          type: array
+          items: { $ref: '#/components/schemas/Tag' }
+        Comments:
+          type: array
+          items: { $ref: '#/components/schemas/Comment' }
+    PostInput:
+      type: object
+      required: [descripcion]
+      additionalProperties: false
+      properties:
+        descripcion: { type: string, minLength: 1 }
+        imagenes:
+          type: array
+          items: { type: string, format: uri }
+        tags:
+          type: array
+          items: { type: string, minLength: 1 }
+    PostUpdate:
+      type: object
+      required: [descripcion]
+      additionalProperties: false
+      properties:
+        descripcion: { type: string, minLength: 1 }
+    Image:
+      type: object
+      required: [id, url, postId]
+      properties:
+        id: { type: integer, example: 1 }
+        url: { type: string, example: https://example.com/foto.png }
+        postId: { type: integer, example: 1 }
+    ImageInput:
+      type: object
+      required: [url]
+      additionalProperties: false
+      properties:
+        url: { type: string, format: uri }
+    Comment:
+      type: object
+      required: [id, contenido, fecha, userId, postId, esVisible]
+      properties:
+        id: { type: integer, example: 1 }
+        contenido: { type: string, minLength: 1 }
+        fecha: { type: string, format: date-time }
+        userId: { type: integer, example: 1 }
+        postId: { type: integer, example: 1 }
+        esVisible:
+          type: boolean
+          description: Atributo virtual calculado, no persistido.
+        User: { $ref: '#/components/schemas/UserSummary' }
+    CommentInput:
+      type: object
+      required: [contenido, userId]
+      additionalProperties: false
+      properties:
+        contenido: { type: string, minLength: 1 }
+        userId: { type: integer, minimum: 1 }
+    CommentUpdate:
+      type: object
+      required: [contenido]
+      additionalProperties: false
+      properties:
+        contenido: { type: string, minLength: 1 }
+    Tag:
+      type: object
+      required: [id, nombre]
+      properties:
+        id: { type: integer, example: 1 }
+        nombre: { type: string, minLength: 1, example: viajes }
+    TagInput:
+      type: object
+      required: [nombre]
+      additionalProperties: false
+      properties:
+        nombre: { type: string, minLength: 1 }
+    UserSummary:
+      type: object
+      required: [id, nickName]
+      properties:
+        id: { type: integer }
+        nickName: { type: string }
+    Follow:
+      type: object
+      required: [followerId, followedId]
+      properties:
+        followerId: { type: integer }
+        followedId: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          oneOf:
+            - type: string
+            - type: array
+              items: { type: string }
+        details: { type: string }
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    UserResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data: { $ref: '#/components/schemas/User' }
+    UsersResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/UserSummary' }
+    PostResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Post' }
+    PostsResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Post' }
+    ImageResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Image' }
+    CommentResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Comment' }
+    CommentsResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Comment' }
+    TagResponse:
+      type: object
+      required: [data]
+      properties:
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Tag' }
+  responses:
+    BadRequest:
+      description: Datos inválidos, parámetros incorrectos o relación duplicada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Recurso o relación no encontrada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalError:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Message:
+      description: Operación realizada correctamente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
