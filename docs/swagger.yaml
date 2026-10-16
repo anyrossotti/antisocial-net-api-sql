@@ -143,6 +143,9 @@ paths:
     get:
       tags: [Seguimiento]
       summary: Listar seguidores de un usuario
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Seguidores
@@ -159,6 +162,9 @@ paths:
     get:
       tags: [Seguimiento]
       summary: Listar usuarios seguidos
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Usuarios seguidos
@@ -569,6 +575,18 @@ components:
       required: true
       description: Identificador de la imagen
       schema: { type: integer, minimum: 1 }
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Número de página
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Cantidad máxima de resultados por página
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
   schemas:
     User:
       type: object
@@ -712,6 +730,16 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/UserSummary' }
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+    Pagination:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
     PostResponse:
       type: object
       required: [data]

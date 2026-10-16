@@ -3,7 +3,18 @@
 const { Model } = require('sequelize');
 
 module.exports = (sequelize, DataTypes) => {
-  class Follow extends Model {}
+  class Follow extends Model {
+    static associate(models) {
+      this.belongsTo(models.User, {
+        as: 'follower',
+        foreignKey: 'followerId'
+      });
+      this.belongsTo(models.User, {
+        as: 'followed',
+        foreignKey: 'followedId'
+      });
+    }
+  }
 
   Follow.init({
     followerId: {
@@ -26,7 +37,13 @@ module.exports = (sequelize, DataTypes) => {
   }, {
     sequelize,
     modelName: 'Follow',
-    timestamps: false
+    timestamps: false,
+    indexes: [
+      {
+        name: 'follow_followed_id_idx',
+        fields: ['followedId']
+      }
+    ]
   });
 
   return Follow;

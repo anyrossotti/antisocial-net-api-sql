@@ -13,8 +13,8 @@ router.delete('/:id', middlewares.validateParams(schemas.userIdSchema), controll
 router.post('/:id/posts', middlewares.validateParams(schemas.userIdSchema), middlewares.validateBody(schemas.createPostSchema), controllers.postController.createPost);
 router.get('/:id/posts', middlewares.validateParams(schemas.userIdSchema), controllers.userController.getUserPosts);
 
-router.get('/:id/followers', middlewares.validateParams(schemas.userIdSchema), controllers.userController.getFollowers);
-router.get('/:id/following', middlewares.validateParams(schemas.userIdSchema), controllers.userController.getFollowing);
+router.get('/:id/followers', middlewares.validateParams(schemas.userIdSchema), middlewares.validateQuery(schemas.paginationSchema), controllers.userController.getFollowers);
+router.get('/:id/following', middlewares.validateParams(schemas.userIdSchema), middlewares.validateQuery(schemas.paginationSchema), controllers.userController.getFollowing);
 router.post('/:id/following/:targetUserId', middlewares.validateParams(schemas.followedUserParamsSchema), controllers.userController.followUser);
 router.delete('/:id/following/:targetUserId', middlewares.validateParams(schemas.followedUserParamsSchema), controllers.userController.unfollowUser);
 

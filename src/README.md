@@ -258,8 +258,8 @@ con `Content-Type: application/json`, salvo la carga de archivos, que usa
 
 | Método | Endpoint | Descripción |
 | --- | --- | --- |
-| `GET` | `/api/users/:id/followers` | Listar seguidores del usuario. |
-| `GET` | `/api/users/:id/following` | Listar usuarios seguidos. |
+| `GET` | `/api/users/:id/followers?page=1&limit=20` | Listar seguidores del usuario con paginación. `limit` admite entre 1 y 100. |
+| `GET` | `/api/users/:id/following?page=1&limit=20` | Listar usuarios seguidos con paginación. `limit` admite entre 1 y 100. |
 | `POST` | `/api/users/:id/following/:targetUserId` | Seguir a otro usuario. |
 | `DELETE` | `/api/users/:id/following/:targetUserId` | Dejar de seguir a otro usuario. |
 

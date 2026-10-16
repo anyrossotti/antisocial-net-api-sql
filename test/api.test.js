@@ -450,9 +450,31 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     const following = await send('GET', `/api/users/${userId}/following`);
     assert.equal(following.status, 200);
     assert.ok(following.body.data.some(user => user.id === otherUserId));
+    assert.deepEqual(following.body.pagination, {
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1
+    });
     const followers = await send('GET', `/api/users/${otherUserId}/followers`);
     assert.equal(followers.status, 200);
     assert.ok(followers.body.data.some(user => user.id === userId));
+    assert.deepEqual(followers.body.pagination, {
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1
+    });
+    const paginatedFollowing = await send(
+      'GET',
+      `/api/users/${userId}/following?page=1&limit=1`
+    );
+    assert.equal(paginatedFollowing.status, 200);
+    assert.equal(paginatedFollowing.body.data.length, 1);
+    assert.equal((await send(
+      'GET',
+      `/api/users/${userId}/following?limit=101`
+    )).status, 400);
     assert.equal((await send('GET', '/api/users/999999999/following')).status, 404);
     assert.equal((await send('GET', '/api/users/999999999/followers')).status, 404);
     assert.equal((await send('GET', '/api/users/no-es-id/following')).status, 400);

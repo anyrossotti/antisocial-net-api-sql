@@ -104,11 +104,28 @@ const getUserPosts = async (req, res) => {
 const getFollowers = async (req, res) => {
   try {
     const user = await User.findByPk(req.params.id, {
-      include: [{ model: User, as: 'followers', attributes: ['id', 'nickName'], through: { attributes: [] } }]
+      attributes: ['id']
     });
     if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-    return res.status(200).json({ data: user.followers });
+    const { page, limit } = req.query;
+    const { count, rows } = await Follow.findAndCountAll({
+      where: { followedId: user.id },
+      include: [{
+        model: User,
+        as: 'follower',
+        attributes: ['id', 'nickName']
+      }],
+      order: [['followerId', 'ASC']],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+
+    return res.status(200).json({
+      data: rows.map(({ follower }) => follower),
+      pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) }
+    });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -117,11 +134,28 @@ const getFollowers = async (req, res) => {
 const getFollowing = async (req, res) => {
   try {
     const user = await User.findByPk(req.params.id, {
-      include: [{ model: User, as: 'following', attributes: ['id', 'nickName'], through: { attributes: [] } }]
+      attributes: ['id']
     });
     if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-    return res.status(200).json({ data: user.following });
+    const { page, limit } = req.query;
+    const { count, rows } = await Follow.findAndCountAll({
+      where: { followerId: user.id },
+      include: [{
+        model: User,
+        as: 'followed',
+        attributes: ['id', 'nickName']
+      }],
+      order: [['followedId', 'ASC']],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true
+    });
+
+    return res.status(200).json({
+      data: rows.map(({ followed }) => followed),
+      pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) }
+    });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
@@ -142,14 +176,10 @@ const followUser = async (req, res) => {
       return res.status(404).json({ error: 'Usuario de origen o destino no encontrado' });
     }
 
-    const existingFollow = await Follow.findOne({
-      where: { followerId: user.id, followedId: targetUser.id }
+    await Follow.create({
+      followerId: user.id,
+      followedId: targetUser.id
     });
-    if (existingFollow) {
-      return res.status(400).json({ error: 'El usuario ya sigue a este usuario' });
-    }
-
-    await user.addFollowing(targetUser);
     return res.status(201).json({
       message: 'Usuario seguido exitosamente',
       data: { followerId: user.id, followedId: targetUser.id }
