@@ -1,7 +1,10 @@
 //Importo los modelos que corresponden, que voy a usar
 const { sequelize, User, Post, Post_Images, Tag, Comment } = require('../models');
-const fs = require('node:fs/promises');
-const { isSupportedImage, removeLocalUpload } = require('../config/imageStorage');
+const { isSupportedImage, removeStoredImage } = require('../config/imageStorage');
+const {
+  uploadImage: uploadToCloudinary,
+  deleteImage: deleteCloudinaryImage
+} = require('../config/cloudinary');
 
 const postIncludes = () => [
   { model: User, as: 'user', attributes: ['id', 'nickName'] },
@@ -174,23 +177,28 @@ const uploadImage = async (req, res) => {
   try {
     const post = await Post.findByPk(req.params.postId);
     if (!post) {
-      await fs.rm(req.file.path, { force: true });
       return res.status(404).json({ error: 'Publicación no encontrada' });
     }
 
-    const imageBuffer = await fs.readFile(req.file.path);
-    if (!isSupportedImage(imageBuffer, req.file.mimetype)) {
-      await fs.rm(req.file.path, { force: true });
+    if (!isSupportedImage(req.file.buffer, req.file.mimetype)) {
       return res.status(400).json({ error: 'El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP válida' });
     }
 
-    const image = await Post_Images.create({
-      url: `/uploads/${req.file.filename}`,
-      postId: post.id
-    });
+    const uploadedImage = await uploadToCloudinary(req.file.buffer);
+    let image;
+    try {
+      image = await Post_Images.create({
+        url: uploadedImage.url,
+        publicId: uploadedImage.publicId,
+        postId: post.id
+      });
+    } catch (error) {
+      await deleteCloudinaryImage(uploadedImage.publicId);
+      throw error;
+    }
+
     return res.status(201).json({ message: 'Imagen cargada exitosamente', data: image });
   } catch (error) {
-    await fs.rm(req.file.path, { force: true });
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
   }
 };
@@ -205,10 +213,8 @@ const removeImage = async (req, res) => {
     const image = await Post_Images.findByPk(imageId);
     if (!image) return res.status(404).json({ error: 'Imagen no encontrada' });
 
-    // La eliminamos de la base de datos
-    const url = image.url;
+    await removeStoredImage(image);
     await image.destroy();
-    await removeLocalUpload(url);
 
     return res.status(200).json({ message: 'Imagen eliminada exitosamente' });
   } catch (error) {
@@ -227,10 +233,13 @@ const deletePost = async (req, res) => {
       return res.status(404).json({ error: 'Publicación no encontrada' });
     }
 
-    const images = await Post_Images.findAll({ where: { postId: id }, attributes: ['url'] });
+    const images = await Post_Images.findAll({
+      where: { postId: id },
+      attributes: ['url', 'publicId']
+    });
+    await Promise.all(images.map(removeStoredImage));
     // Al eliminar el post, Sequelize eliminará automáticamente las asociaciones o imágenes asociadas
     await post.destroy();
-    await Promise.all(images.map(image => removeLocalUpload(image.url)));
 
     return res.status(200).json({ message: 'Publicación eliminada exitosamente' });
   } catch (error) {

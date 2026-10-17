@@ -30,8 +30,9 @@ con Node.js, Express, Sequelize y Joi, y usa una base de datos relacional.
 | Base de datos por defecto | SQLite (`sqlite3`) |
 | Validación | Joi, mediante middlewares de Express |
 | Configuración | dotenv |
+| Almacenamiento de imágenes | Cloudinary |
 | Documentación interactiva | OpenAPI 3.0, Swagger UI |
-| Carga de archivos (bonus) | Multer |
+| Recepción de archivos | Multer |
 | Desarrollo | Nodemon |
 
 El MVP permite gestionar usuarios, publicaciones, imágenes por URL,
@@ -40,7 +41,7 @@ colección Postman.
 
 Además del alcance obligatorio, el proyecto implementa los dos bonus:
 
-- Carga de archivos de imagen al servidor, además de imágenes por URL.
+- Carga de imágenes en Cloudinary, además de imágenes por URL.
 - Seguimiento entre usuarios, con consultas de seguidores y seguidos.
 
 La API no implementa autenticación. Cuando una operación necesita identificar
@@ -99,6 +100,9 @@ de base de datos está en `src/config/database.js`.
 | `DB_USER` | *(vacío)* | Usuario de la base de datos. |
 | `DB_PASSWORD` | *(vacío)* | Contraseña de la base de datos. |
 | `DB_LOGGING` | habilitado | Establecer en `false` para desactivar el registro de escrituras SQL. |
+| `CLOUDINARY_CLOUD_NAME` | *(sin definir)* | Nombre del cloud de Cloudinary. |
+| `CLOUDINARY_API_KEY` | *(sin definir)* | Clave API de Cloudinary. |
+| `CLOUDINARY_API_SECRET` | *(sin definir)* | Secreto API de Cloudinary. |
 
 Ejemplo para la configuración por defecto:
 
@@ -107,7 +111,16 @@ PORT=3000
 DB_DIALECT=sqlite
 DB_STORAGE=src/db/unahur_social.sqlite
 COMMENT_EXPIRATION_MONTHS=3
+CLOUDINARY_CLOUD_NAME=tu_cloud_name
+CLOUDINARY_API_KEY=tu_api_key
+CLOUDINARY_API_SECRET=tu_api_secret
 ```
+
+Completá las tres variables de Cloudinary con los valores de tu panel. No
+compartas ni subas a Git el archivo `.env`. La carga acepta JPEG, PNG, GIF y
+WebP de hasta 5 MB; el servidor valida el contenido, sube la imagen y guarda
+en la base su URL segura y su identificador remoto. Las imágenes agregadas por
+URL siguen funcionando sin cambios.
 
 Para usar otro motor compatible con Sequelize, instalá su driver y configurá
 `DB_DIALECT` junto con los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`,
@@ -130,7 +143,7 @@ en [docs/DER.md](../docs/DER.md). También está disponible la imagen del
 | --- | --- |
 | `User` | Usuario identificado por un `nickName` único. Tiene publicaciones y comentarios, y participa en relaciones de seguimiento. |
 | `Post` | Publicación con `description` obligatoria y fecha `publishedAt`. Pertenece a un usuario y puede tener imágenes, comentarios y etiquetas. |
-| `Post_Images` | Imagen asociada a una publicación. Almacena su URL o la ruta pública del archivo cargado. |
+| `Post_Images` | Imagen asociada a una publicación. Almacena su URL y, si está en Cloudinary, su identificador remoto `publicId`. |
 | `Comment` | Comentario de un usuario sobre una publicación, con `content` y `createdAt`. |
 | `Tag` | Etiqueta reutilizable en distintas publicaciones. Su campo `name` es único. |
 | `Post_Tags` | Asociación muchos-a-muchos entre publicaciones y etiquetas. |
@@ -166,9 +179,10 @@ Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
   se duplique una relación. Si se elimina cualquiera de los usuarios, la
   relación se elimina en cascada.
 - El bonus de carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB. El contenido
-  del archivo se verifica además del tipo MIME declarado. Los archivos se
-  almacenan en `uploads/` en la raíz del repositorio y se sirven bajo
-  `/uploads`.
+  del archivo se verifica además del tipo MIME declarado y se almacena en
+  Cloudinary. Al borrar imágenes, publicaciones o usuarios, también se borran
+  de Cloudinary las imágenes cargadas allí; las imágenes locales antiguas
+  siguen siendo compatibles.
 
 ### Reglas de entrada Joi
 
@@ -344,8 +358,9 @@ Para ejecutarla manualmente:
 ├── src/
 │   ├── config/
 │   │   ├── commentExpiration.js       # Configuración/validación de meses
+│   │   ├── cloudinary.js              # Subida y borrado remoto de imágenes
 │   │   ├── database.js                # Configuración Sequelize
-│   │   └── imageStorage.js            # Directorio y manejo de archivos locales
+│   │   └── imageStorage.js            # Validación y manejo de imágenes
 │   ├── controllers/                   # Lógica de las operaciones de API
 │   ├── middlewares/
 │   │   ├── upload-image.js            # Procesamiento del bonus de carga

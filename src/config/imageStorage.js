@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { deleteImage: deleteCloudinaryImage } = require('./cloudinary');
 
 const uploadDirectory = path.resolve(__dirname, '../../uploads');
 const supportedImageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
@@ -45,9 +46,19 @@ const removeLocalUpload = async url => {
   await fs.promises.rm(path.join(uploadDirectory, filename), { force: true });
 };
 
+const removeStoredImage = async image => {
+  if (image.publicId) {
+    await deleteCloudinaryImage(image.publicId);
+    return;
+  }
+
+  await removeLocalUpload(image.url);
+};
+
 module.exports = {
   uploadDirectory,
   supportedImageTypes,
   isSupportedImage,
-  removeLocalUpload
+  removeLocalUpload,
+  removeStoredImage
 };

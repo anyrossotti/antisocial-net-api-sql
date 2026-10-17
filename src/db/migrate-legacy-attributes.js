@@ -28,6 +28,14 @@ const migrateLegacyAttributes = async (sequelize, models) => {
     await renameColumn('Comments', 'contenido', 'content');
     await renameColumn('Tags', 'nombre', 'name');
 
+    const imageColumns = await getColumns('Post_Images');
+    if (imageColumns.url && !imageColumns.publicId) {
+      await queryInterface.addColumn('Post_Images', 'publicId', {
+        type: models.Post_Images.rawAttributes.publicId.type,
+        allowNull: true
+      }, { transaction });
+    }
+
     const commentColumns = await getColumns('Comments');
     if (commentColumns.fecha && commentColumns.createdAt) {
       await models.Comment.update(

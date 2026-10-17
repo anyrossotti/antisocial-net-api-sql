@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { after, before, test } = require('node:test');
+const { PassThrough } = require('node:stream');
+const { after, before, mock, test } = require('node:test');
 const { Blob } = require('node:buffer');
 
 const temporaryDirectory = path.join(
@@ -20,16 +21,31 @@ process.env.COMMENT_EXPIRATION_MONTHS = '3';
 const app = require('../src/app');
 const sequelize = require('../src/config/database');
 const { Comment, Post_Images } = require('../src/models');
-const { removeLocalUpload } = require('../src/config/imageStorage');
+const { cloudinary } = require('../src/config/cloudinary');
 
 let server;
 let baseUrl;
 let uploadedImageUrl;
 let uploadedImageId;
+let cloudinaryDeleteMock;
 const databaseLogs = [];
 const originalConsoleLog = console.log;
 
 before(async () => {
+  mock.method(cloudinary.uploader, 'upload_stream', (options, callback) => {
+    const stream = new PassThrough();
+    stream.once('finish', () => callback(null, {
+      secure_url: 'https://res.cloudinary.com/test/image/upload/anti-social/test.png',
+      public_id: 'anti-social/test'
+    }));
+    return stream;
+  });
+  cloudinaryDeleteMock = mock.method(
+    cloudinary.uploader,
+    'destroy',
+    async () => ({ result: 'ok' })
+  );
+
   await fs.mkdir(temporaryDirectory, { recursive: true });
   await sequelize.sync();
   server = app.listen(0);
@@ -54,9 +70,6 @@ after(async () => {
     await new Promise((resolve, reject) => {
       server.close(error => (error ? reject(error) : resolve()));
     });
-  }
-  if (uploadedImageUrl) {
-    await removeLocalUpload(uploadedImageUrl);
   }
   await sequelize.close();
   await fs.rm(temporaryDirectory, { recursive: true, force: true });
@@ -264,10 +277,14 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     const upload = await result.json();
     uploadedImageUrl = upload.data.url;
     uploadedImageId = upload.data.id;
-    assert.equal((await fetch(`${baseUrl}${uploadedImageUrl}`)).status, 200);
+    assert.equal(
+      uploadedImageUrl,
+      'https://res.cloudinary.com/test/image/upload/anti-social/test.png'
+    );
+    assert.equal(upload.data.publicId, 'anti-social/test');
     assert.equal((await send('DELETE', `/api/posts/images/${uploadedImageId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/images/${uploadedImageId}`)).status, 404);
-    assert.equal((await fetch(`${baseUrl}${uploadedImageUrl}`)).status, 404);
+    assert.equal(cloudinaryDeleteMock.mock.calls[0].arguments[0], 'anti-social/test');
 
     assert.equal((await send('DELETE', `/api/posts/${textOnlyPostId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/${textOnlyPostId}`)).status, 404);

@@ -17,7 +17,8 @@ module.exports = (sequelize, DataTypes) => {
     }
   }
   Post_Images.init({
-    url: { type: DataTypes.STRING(255), allowNull: false }
+    url: { type: DataTypes.STRING(255), allowNull: false },
+    publicId: { type: DataTypes.STRING(255), allowNull: true }
   }, {
     sequelize,
     modelName: 'Post_Images',

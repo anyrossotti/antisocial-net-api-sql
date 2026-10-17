@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const { Sequelize, DataTypes } = require('sequelize');
 const createComment = require('../src/models/comment');
 const createPost = require('../src/models/post');
+const createPostImages = require('../src/models/post_images');
 const createTag = require('../src/models/tag');
 const { migrateLegacyAttributes } = require('../src/db/migrate-legacy-attributes');
 
@@ -17,6 +18,7 @@ test('legacy Spanish columns are renamed and comment dates are preserved', async
   const models = {
     Comment: createComment(sequelize, DataTypes),
     Post: createPost(sequelize, DataTypes),
+    Post_Images: createPostImages(sequelize, DataTypes),
     Tag: createTag(sequelize, DataTypes)
   };
   const queryInterface = sequelize.getQueryInterface();
@@ -41,6 +43,11 @@ test('legacy Spanish columns are renamed and comment dates are preserved', async
     await queryInterface.createTable('Tags', {
       id: { type: DataTypes.INTEGER, primaryKey: true },
       nombre: { type: DataTypes.STRING, allowNull: false }
+    });
+    await queryInterface.createTable('Post_Images', {
+      id: { type: DataTypes.INTEGER, primaryKey: true },
+      url: { type: DataTypes.STRING(255), allowNull: false },
+      postId: { type: DataTypes.INTEGER, allowNull: false }
     });
     await queryInterface.bulkInsert('Posts', [{
       id: 1,
@@ -72,8 +79,10 @@ test('legacy Spanish columns are renamed and comment dates are preserved', async
     assert.equal(tag.name, 'legacy tag');
 
     const commentColumns = await queryInterface.describeTable('Comments');
+    const imageColumns = await queryInterface.describeTable('Post_Images');
     assert.ok(!commentColumns.contenido);
     assert.ok(!commentColumns.fecha);
+    assert.ok(imageColumns.publicId);
   } finally {
     await sequelize.close();
   }

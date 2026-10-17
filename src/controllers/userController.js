@@ -1,5 +1,5 @@
 const { User, Post, Post_Images, Tag, Comment, Follow } = require('../models');
-const { removeLocalUpload } = require('../config/imageStorage');
+const { removeStoredImage } = require('../config/imageStorage');
 
 const createUser = async (req, res) => {
   try {
@@ -271,10 +271,10 @@ const deleteUser = async (req, res) => {
 
     const posts = await Post.findAll({
       where: { userId: id },
-      include: [{ model: Post_Images, as: 'images', attributes: ['url'] }]
+      include: [{ model: Post_Images, as: 'images', attributes: ['url', 'publicId'] }]
     });
+    await Promise.all(posts.flatMap(post => post.images.map(removeStoredImage)));
     await user.destroy();
-    await Promise.all(posts.flatMap(post => post.images.map(image => removeLocalUpload(image.url))));
     return res.status(200).json({ message: 'Usuario eliminado exitosamente' });
   } catch (error) {
     return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
