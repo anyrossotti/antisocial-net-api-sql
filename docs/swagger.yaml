@@ -324,7 +324,7 @@ paths:
       - $ref: '#/components/parameters/PostId'
     post:
       tags: [Imágenes]
-      summary: Subir una imagen a Cloudinary
+      summary: Subir una imagen al servidor
       requestBody:
         required: true
         content:
@@ -644,7 +644,7 @@ components:
       properties:
         id: { type: integer, example: 1 }
         url: { type: string, example: https://example.com/foto.png }
-        publicId: { type: string, nullable: true, example: anti-social/foto }
+        publicId: { type: string, nullable: true, description: Identificador remoto; es null para imágenes locales., example: anti-social/foto }
         postId: { type: integer, example: 1 }
     ImageInput:
       type: object

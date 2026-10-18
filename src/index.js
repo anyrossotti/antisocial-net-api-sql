@@ -5,12 +5,14 @@ const sequelize = require('./config/database');
 const models = require('./models');
 const { migrateLegacyAttributes } = require('./db/migrate-legacy-attributes');
 const { getCommentExpirationMonths } = require('./config/commentExpiration');
+const { validateImageStorageConfig } = require('./config/imageStorage');
 
 const PORT = process.env.PORT || 3000;
 
 async function main() {
   try {
     getCommentExpirationMonths();
+    validateImageStorageConfig();
 
     await migrateLegacyAttributes(sequelize, models);
     await sequelize.sync({ force: false });

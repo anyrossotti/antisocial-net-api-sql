@@ -33,7 +33,7 @@ erDiagram
     Post_Images {
         INTEGER id PK
         STRING url
-        STRING publicId "nullable; Cloudinary asset ID"
+        STRING publicId "nullable; Cloudinary asset ID; null for local images"
         INTEGER postId FK
     }
     Comment {

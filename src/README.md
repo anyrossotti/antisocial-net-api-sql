@@ -30,7 +30,7 @@ con Node.js, Express, Sequelize y Joi, y usa una base de datos relacional.
 | Base de datos por defecto | SQLite (`sqlite3`) |
 | Validación | Joi, mediante middlewares de Express |
 | Configuración | dotenv |
-| Almacenamiento de imágenes | Cloudinary |
+| Almacenamiento de imágenes | Carpeta local `uploads/` por defecto o Cloudinary |
 | Documentación interactiva | OpenAPI 3.0, Swagger UI |
 | Recepción de archivos | Multer |
 | Desarrollo | Nodemon |
@@ -41,7 +41,7 @@ colección Postman.
 
 Además del alcance obligatorio, el proyecto implementa los dos bonus:
 
-- Carga de imágenes en Cloudinary, además de imágenes por URL.
+- Carga de imágenes en `uploads/` o Cloudinary, además de imágenes por URL.
 - Seguimiento entre usuarios, con consultas de seguidores y seguidos.
 
 La API no implementa autenticación. Cuando una operación necesita identificar
@@ -100,9 +100,10 @@ de base de datos está en `src/config/database.js`.
 | `DB_USER` | *(vacío)* | Usuario de la base de datos. |
 | `DB_PASSWORD` | *(vacío)* | Contraseña de la base de datos. |
 | `DB_LOGGING` | habilitado | Establecer en `false` para desactivar el registro de escrituras SQL. |
-| `CLOUDINARY_CLOUD_NAME` | *(sin definir)* | Nombre del cloud de Cloudinary. |
-| `CLOUDINARY_API_KEY` | *(sin definir)* | Clave API de Cloudinary. |
-| `CLOUDINARY_API_SECRET` | *(sin definir)* | Secreto API de Cloudinary. |
+| `IMAGE_STORAGE` | `local` | Almacenamiento de imágenes: `local` o `cloudinary`. Cualquier otro valor impide iniciar el servidor. |
+| `CLOUDINARY_CLOUD_NAME` | *(vacío)* | Nombre del cloud de Cloudinary; solo se usa si `IMAGE_STORAGE=cloudinary`. |
+| `CLOUDINARY_API_KEY` | *(vacío)* | Clave API de Cloudinary; solo se usa si `IMAGE_STORAGE=cloudinary`. |
+| `CLOUDINARY_API_SECRET` | *(vacío)* | Secreto API de Cloudinary; solo se usa si `IMAGE_STORAGE=cloudinary`. |
 
 Ejemplo para la configuración por defecto:
 
@@ -111,16 +112,16 @@ PORT=3000
 DB_DIALECT=sqlite
 DB_STORAGE=src/db/unahur_social.sqlite
 COMMENT_EXPIRATION_MONTHS=3
-CLOUDINARY_CLOUD_NAME=tu_cloud_name
-CLOUDINARY_API_KEY=tu_api_key
-CLOUDINARY_API_SECRET=tu_api_secret
+IMAGE_STORAGE=local
 ```
 
-Completá las tres variables de Cloudinary con los valores de tu panel. No
-compartas ni subas a Git el archivo `.env`. La carga acepta JPEG, PNG, GIF y
-WebP de hasta 5 MB; el servidor valida el contenido, sube la imagen y guarda
-en la base su URL segura y su identificador remoto. Las imágenes agregadas por
-URL siguen funcionando sin cambios.
+La carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB; el servidor valida el
+contenido y guarda la imagen según `IMAGE_STORAGE`. En modo `local`, escribe el
+archivo en `uploads/` con un nombre aleatorio y devuelve una URL `/uploads/...`;
+`publicId` queda en `null`. En modo `cloudinary`, usa Cloudinary y guarda su URL
+segura y su identificador remoto. Para ese modo, completá las tres variables de
+Cloudinary con los valores de tu panel; si falta alguna, el servidor no inicia.
+Las imágenes agregadas por URL siguen funcionando sin cambios.
 
 Para usar otro motor compatible con Sequelize, instalá su driver y configurá
 `DB_DIALECT` junto con los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`,
@@ -143,7 +144,7 @@ en [docs/DER.md](../docs/DER.md). También está disponible la imagen del
 | --- | --- |
 | `User` | Usuario identificado por un `nickName` único. Tiene publicaciones y comentarios, y participa en relaciones de seguimiento. |
 | `Post` | Publicación con `description` obligatoria y fecha `publishedAt`. Pertenece a un usuario y puede tener imágenes, comentarios y etiquetas. |
-| `Post_Images` | Imagen asociada a una publicación. Almacena su URL y, si está en Cloudinary, su identificador remoto `publicId`. |
+| `Post_Images` | Imagen asociada a una publicación. Almacena su URL y un `publicId` remoto; en imágenes locales `publicId` es `null`. |
 | `Comment` | Comentario de un usuario sobre una publicación, con `content` y `createdAt`. |
 | `Tag` | Etiqueta reutilizable en distintas publicaciones. Su campo `name` es único. |
 | `Post_Tags` | Asociación muchos-a-muchos entre publicaciones y etiquetas. |
@@ -179,10 +180,10 @@ Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
   se duplique una relación. Si se elimina cualquiera de los usuarios, la
   relación se elimina en cascada.
 - El bonus de carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB. El contenido
-  del archivo se verifica además del tipo MIME declarado y se almacena en
-  Cloudinary. Al borrar imágenes, publicaciones o usuarios, también se borran
-  de Cloudinary las imágenes cargadas allí; las imágenes locales antiguas
-  siguen siendo compatibles.
+  del archivo se verifica además del tipo MIME declarado. En modo `local` se
+  guarda en `uploads/`; en modo `cloudinary` se guarda en Cloudinary. Al borrar
+  imágenes, publicaciones o usuarios, también se elimina el archivo local o
+  remoto correspondiente.
 
 ### Reglas de entrada Joi
 

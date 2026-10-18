@@ -17,11 +17,12 @@ process.env.DB_DIALECT = 'sqlite';
 process.env.DB_STORAGE = path.join(temporaryDirectory, 'test.sqlite');
 process.env.DB_LOGGING = 'true';
 process.env.COMMENT_EXPIRATION_MONTHS = '3';
+process.env.IMAGE_STORAGE = 'local';
 
 const app = require('../src/app');
 const sequelize = require('../src/config/database');
 const { Comment, Post_Images } = require('../src/models');
-const { cloudinary } = require('../src/config/cloudinary');
+const { uploadDirectory } = require('../src/config/imageStorage');
 
 let server;
 let baseUrl;
@@ -32,20 +33,6 @@ const databaseLogs = [];
 const originalConsoleLog = console.log;
 
 before(async () => {
-  mock.method(cloudinary.uploader, 'upload_stream', (options, callback) => {
-    const stream = new PassThrough();
-    stream.once('finish', () => callback(null, {
-      secure_url: 'https://res.cloudinary.com/test/image/upload/anti-social/test.png',
-      public_id: 'anti-social/test'
-    }));
-    return stream;
-  });
-  cloudinaryDeleteMock = mock.method(
-    cloudinary.uploader,
-    'destroy',
-    async () => ({ result: 'ok' })
-  );
-
   await fs.mkdir(temporaryDirectory, { recursive: true });
   await sequelize.sync();
   server = app.listen(0);
@@ -235,7 +222,7 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     });
 
     const imageRequest = (post, content, type, filename = 'test.png') => {
-      const form = new FormData();
+      let form = new FormData();
       form.append('image', new Blob([content], { type }), filename);
       return fetch(`${baseUrl}/api/posts/${post}/images/upload`, {
         method: 'POST',
@@ -265,7 +252,7 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       error: 'La imagen supera el límite de 5 MB'
     });
 
-    const form = new FormData();
+    let form = new FormData();
     form.append('image', new Blob([
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
     ], { type: 'image/png' }), 'test.png');
@@ -277,11 +264,50 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     const upload = await result.json();
     uploadedImageUrl = upload.data.url;
     uploadedImageId = upload.data.id;
+    assert.match(uploadedImageUrl, /^\/uploads\/[0-9a-f-]+\.png$/);
+    assert.equal(upload.data.publicId, null);
+    const localFilename = path.basename(uploadedImageUrl);
+    await fs.access(path.join(uploadDirectory, localFilename));
+    assert.equal((await send('DELETE', `/api/posts/images/${uploadedImageId}`)).status, 200);
+    await assert.rejects(fs.access(path.join(uploadDirectory, localFilename)));
+    assert.equal((await send('GET', `/api/posts/images/${uploadedImageId}`)).status, 404);
+
+    process.env.IMAGE_STORAGE = 'cloudinary';
+    process.env.CLOUDINARY_CLOUD_NAME = 'test';
+    process.env.CLOUDINARY_API_KEY = 'test';
+    process.env.CLOUDINARY_API_SECRET = 'test';
+    const { cloudinary } = require('../src/config/cloudinary');
+    mock.method(cloudinary.uploader, 'upload_stream', (options, callback) => {
+      const stream = new PassThrough();
+      stream.once('finish', () => callback(null, {
+        secure_url: 'https://res.cloudinary.com/test/image/upload/anti-social/test.png',
+        public_id: 'anti-social/test'
+      }));
+      return stream;
+    });
+    cloudinaryDeleteMock = mock.method(
+      cloudinary.uploader,
+      'destroy',
+      async () => ({ result: 'ok' })
+    );
+
+    form = new FormData();
+    form.append('image', new Blob([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+    ], { type: 'image/png' }), 'test.png');
+    result = await fetch(`${baseUrl}/api/posts/${postId}/images/upload`, {
+      method: 'POST',
+      body: form
+    });
+    assert.equal(result.status, 201);
+    const cloudUpload = await result.json();
+    uploadedImageUrl = cloudUpload.data.url;
+    uploadedImageId = cloudUpload.data.id;
     assert.equal(
       uploadedImageUrl,
       'https://res.cloudinary.com/test/image/upload/anti-social/test.png'
     );
-    assert.equal(upload.data.publicId, 'anti-social/test');
+    assert.equal(cloudUpload.data.publicId, 'anti-social/test');
     assert.equal((await send('DELETE', `/api/posts/images/${uploadedImageId}`)).status, 200);
     assert.equal((await send('GET', `/api/posts/images/${uploadedImageId}`)).status, 404);
     assert.equal(cloudinaryDeleteMock.mock.calls[0].arguments[0], 'anti-social/test');

@@ -2,12 +2,45 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { deleteImage: deleteCloudinaryImage } = require('./cloudinary');
+const crypto = require('node:crypto');
 
 const uploadDirectory = path.resolve(__dirname, '../../uploads');
 const supportedImageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+const imageExtensions = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/gif': '.gif',
+  'image/webp': '.webp'
+};
 
 fs.mkdirSync(uploadDirectory, { recursive: true });
+
+const getImageStorageMode = () => process.env.IMAGE_STORAGE || 'local';
+
+const validateImageStorageConfig = () => {
+  const mode = getImageStorageMode();
+  if (!['local', 'cloudinary'].includes(mode)) {
+    throw new Error('IMAGE_STORAGE debe ser "local" o "cloudinary"');
+  }
+
+  if (mode === 'cloudinary') {
+    const missingVariables = [
+      'CLOUDINARY_CLOUD_NAME',
+      'CLOUDINARY_API_KEY',
+      'CLOUDINARY_API_SECRET'
+    ].filter(variable => !process.env[variable]);
+
+    if (missingVariables.length) {
+      throw new Error(
+        `Faltan credenciales de Cloudinary para IMAGE_STORAGE=cloudinary: ${missingVariables.join(', ')}`
+      );
+    }
+  }
+
+  return mode;
+};
+
+const getCloudinary = () => require('./cloudinary');
 
 const isSupportedImage = (buffer, mimetype) => {
   if (!Buffer.isBuffer(buffer)) {
@@ -33,6 +66,24 @@ const isSupportedImage = (buffer, mimetype) => {
   return false;
 };
 
+const saveImage = async (buffer, mimetype) => {
+  const mode = validateImageStorageConfig();
+  if (!isSupportedImage(buffer, mimetype)) {
+    throw new Error('El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP válida');
+  }
+
+  if (mode === 'cloudinary') {
+    return getCloudinary().uploadImage(buffer);
+  }
+
+  const filename = `${crypto.randomUUID()}${imageExtensions[mimetype]}`;
+  await fs.promises.writeFile(path.join(uploadDirectory, filename), buffer);
+  return {
+    url: `/uploads/${filename}`,
+    publicId: null
+  };
+};
+
 const removeLocalUpload = async url => {
   if (typeof url !== 'string' || !url.startsWith('/uploads/')) {
     return;
@@ -48,7 +99,7 @@ const removeLocalUpload = async url => {
 
 const removeStoredImage = async image => {
   if (image.publicId) {
-    await deleteCloudinaryImage(image.publicId);
+    await getCloudinary().deleteImage(image.publicId);
     return;
   }
 
@@ -59,6 +110,8 @@ module.exports = {
   uploadDirectory,
   supportedImageTypes,
   isSupportedImage,
+  saveImage,
   removeLocalUpload,
-  removeStoredImage
+  removeStoredImage,
+  validateImageStorageConfig
 };

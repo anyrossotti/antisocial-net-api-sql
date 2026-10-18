@@ -1,10 +1,6 @@
 //Importo los modelos que corresponden, que voy a usar
 const { sequelize, User, Post, Post_Images, Tag, Comment } = require('../models');
-const { isSupportedImage, removeStoredImage } = require('../config/imageStorage');
-const {
-  uploadImage: uploadToCloudinary,
-  deleteImage: deleteCloudinaryImage
-} = require('../config/cloudinary');
+const { isSupportedImage, removeStoredImage, saveImage } = require('../config/imageStorage');
 
 const postIncludes = () => [
   { model: User, as: 'user', attributes: ['id', 'nickName'] },
@@ -184,7 +180,7 @@ const uploadImage = async (req, res) => {
       return res.status(400).json({ error: 'El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP válida' });
     }
 
-    const uploadedImage = await uploadToCloudinary(req.file.buffer);
+    const uploadedImage = await saveImage(req.file.buffer, req.file.mimetype);
     let image;
     try {
       image = await Post_Images.create({
@@ -193,7 +189,7 @@ const uploadImage = async (req, res) => {
         postId: post.id
       });
     } catch (error) {
-      await deleteCloudinaryImage(uploadedImage.publicId);
+      await removeStoredImage(uploadedImage);
       throw error;
     }
 
