@@ -3,12 +3,13 @@ info:
   title: UnaHur Anti-Social Net API
   version: 1.0.0
   description: |
-    REST API for the UnaHur Anti-Social Net MVP. It manages users, posts,
-    images, comments, tags, and follow relationships. Comments older than
-    COMMENT_EXPIRATION_MONTHS are excluded from public queries.
+    API REST del MVP de UnaHur Anti-Social Net. Administra usuarios,
+    publicaciones, imágenes, comentarios, etiquetas y relaciones de
+    seguimiento. Los comentarios con más de COMMENT_EXPIRATION_MONTHS meses
+    de antigüedad no se muestran en las consultas públicas.
 servers:
   - url: http://localhost:3000
-    description: Local server
+    description: Servidor local
 tags:
   - name: Usuarios
   - name: Publicaciones

@@ -196,7 +196,7 @@
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comments/999999999" }
         },
         {
-          "name": "Listar comments visibles",
+          "name": "Listar comentarios visibles",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}/comments" }
         },
         {
