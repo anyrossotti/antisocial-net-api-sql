@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "13c7f004-5547-46f9-9a7c-140a7393aa47",
     "name": "UnaHur Anti-Social Net - API",
-    "description": "Coleccion de humo para probar la API completa. Ejecutar en orden con Collection Runner; los IDs se guardan automaticamente. Para cargar images, elegir un archivo en las dos solicitudes marcadas.",
+    "description": "Coleccion de humo para probar la API completa. Ejecutar en orden con Collection Runner; los IDs se guardan automaticamente. Para cargar imágenes, elegir un archivo en las dos solicitudes marcadas.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -106,10 +106,10 @@
       ]
     },
     {
-      "name": "02 - Publicaciones e images",
+      "name": "02 - Publicaciones e imagenes",
       "item": [
         {
-          "name": "Crear publicacion con image URL y etiqueta",
+          "name": "Crear publicacion con imagen URL y etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'postId');"] } }],
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Publicacion de prueba {{runId}}\",\n  \"images\": [\"https://example.com/image-{{runId}}.png\"],\n  \"tags\": [\"coleccion_{{runId}}\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
         },
@@ -127,11 +127,11 @@
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postId}}" }
         },
         {
-          "name": "Obtener image de la publicacion",
+          "name": "Obtener imagen de la publicacion",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/images/{{imageId}}" }
         },
         {
-          "name": "Obtener image inexistente - espera 404",
+          "name": "Obtener imagen inexistente - espera 404",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/images/999999999" }
         },
@@ -146,17 +146,17 @@
           "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Descripcion actualizada {{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}" }
         },
         {
-          "name": "Agregar image por URL",
+          "name": "Agregar imagen por URL",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'addedImageId');"] } }],
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"url\": \"https://example.com/image-extra-{{runId}}.png\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/images" }
         },
         {
-          "name": "Eliminar image agregada",
+          "name": "Eliminar imagen agregada",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/images/{{addedImageId}}" }
         },
         {
-          "name": "Cargar archivo de image - seleccionar archivo antes de enviar",
+          "name": "Cargar archivo de imagen - seleccionar archivo antes de enviar",
           "description": "En Body > form-data, seleccionar un archivo JPEG/PNG/GIF/WebP en el campo image. Limite: 5 MB.",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);"] } }],
           "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "image", "type": "file", "src": null }] }, "url": "{{baseUrl}}/api/posts/{{postId}}/images/upload" }

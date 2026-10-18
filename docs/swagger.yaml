@@ -302,7 +302,7 @@ paths:
       - $ref: '#/components/parameters/PostId'
     post:
       tags: [Imágenes]
-      summary: Agregar una image mediante URL
+      summary: Agregar una imagen mediante URL
       requestBody:
         required: true
         content:
@@ -358,7 +358,7 @@ paths:
       - $ref: '#/components/parameters/ImageId'
     get:
       tags: [Imágenes]
-      summary: Obtener una image por ID
+      summary: Obtener una imagen por ID
       responses:
         '200':
           description: Imagen encontrada
@@ -371,7 +371,7 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
       tags: [Imágenes]
-      summary: Eliminar una image
+      summary: Eliminar una imagen
       responses:
         '200': { $ref: '#/components/responses/Message' }
         '400': { $ref: '#/components/responses/BadRequest' }

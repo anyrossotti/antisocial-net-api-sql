@@ -514,10 +514,18 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     );
     assert.equal(paginatedFollowing.status, 200);
     assert.equal(paginatedFollowing.body.data.length, 1);
-    assert.equal((await send(
+    const invalidLimit = await send(
       'GET',
       `/api/users/${userId}/following?limit=101`
-    )).status, 400);
+    );
+    assert.equal(invalidLimit.status, 400);
+    assert.deepEqual(invalidLimit.body.error, ['"limit" debe ser menor o igual a 100']);
+    const invalidPage = await send(
+      'GET',
+      `/api/users/${userId}/following?page=0`
+    );
+    assert.equal(invalidPage.status, 400);
+    assert.deepEqual(invalidPage.body.error, ['"page" debe ser mayor o igual a 1']);
     assert.equal((await send('GET', '/api/users/999999999/following')).status, 404);
     assert.equal((await send('GET', '/api/users/999999999/followers')).status, 404);
     assert.equal((await send('GET', '/api/users/no-es-id/following')).status, 400);
@@ -602,6 +610,6 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       databaseLogs.every(sql => !/\bSELECT\b/i.test(sql)),
       'omite las consultas de lectura'
     );
-    assert.ok(uploadedImageUrl, 'se probó la carga de una image');
+    assert.ok(uploadedImageUrl, 'se probó la carga de una imagen');
   });
 });
