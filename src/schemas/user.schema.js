@@ -1,11 +1,11 @@
 const Joi = require('joi');
 
 const createUserSchema = Joi.object({
-  nickName: Joi.string().trim().min(1).required(),
+  nickName: Joi.string().trim().min(1).max(255).required(),
 });
 
 const updateUserSchema = Joi.object({
-  nickName: Joi.string().trim().min(1).required(),
+  nickName: Joi.string().trim().min(1).max(255).required(),
 });
 
 const userIdSchema = Joi.object({

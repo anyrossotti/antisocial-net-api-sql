@@ -431,6 +431,7 @@ paths:
     put:
       tags: [Comentarios]
       summary: Actualizar un comentario
+      description: un comentario vencido está oculto y responde 404; solo puede eliminarse
       requestBody:
         required: true
         content:
@@ -593,7 +594,7 @@ components:
       required: [id, nickName, createdAt, updatedAt]
       properties:
         id: { type: integer, example: 1 }
-        nickName: { type: string, minLength: 1, example: ana }
+        nickName: { type: string, minLength: 1, maxLength: 255, example: ana }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     UserInput:
@@ -601,7 +602,7 @@ components:
       required: [nickName]
       additionalProperties: false
       properties:
-        nickName: { type: string, minLength: 1, example: ana }
+        nickName: { type: string, minLength: 1, maxLength: 255, example: ana }
     Post:
       type: object
       required: [id, description, publishedAt, userId]
@@ -628,7 +629,11 @@ components:
         description: { type: string, minLength: 1 }
         images:
           type: array
-          items: { type: string, format: uri }
+          items:
+            type: string
+            format: uri
+            maxLength: 255
+            description: URL http o https
         tags:
           type: array
           items: { type: string, minLength: 1 }
@@ -643,7 +648,10 @@ components:
       required: [id, url, postId]
       properties:
         id: { type: integer, example: 1 }
-        url: { type: string, example: https://example.com/foto.png }
+        url:
+          type: string
+          maxLength: 255
+          example: https://example.com/foto.png
         publicId: { type: string, nullable: true, description: Identificador remoto; es null para imágenes locales., example: anti-social/foto }
         postId: { type: integer, example: 1 }
     ImageInput:
@@ -651,7 +659,11 @@ components:
       required: [url]
       additionalProperties: false
       properties:
-        url: { type: string, format: uri }
+        url:
+          type: string
+          format: uri
+          maxLength: 255
+          description: URL http o https
     Comment:
       type: object
       required: [id, content, createdAt, updatedAt, userId, postId, isVisible]
@@ -684,19 +696,19 @@ components:
       required: [id, name]
       properties:
         id: { type: integer, example: 1 }
-        name: { type: string, minLength: 1, example: viajes }
+        name: { type: string, minLength: 1, maxLength: 255, example: viajes }
     TagInput:
       type: object
       required: [name]
       additionalProperties: false
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, maxLength: 255 }
     UserSummary:
       type: object
       required: [id, nickName]
       properties:
         id: { type: integer }
-        nickName: { type: string }
+        nickName: { type: string, maxLength: 255 }
     Follow:
       type: object
       required: [followerId, followedId]
@@ -712,7 +724,17 @@ components:
             - type: string
             - type: array
               items: { type: string }
-        details: { type: string }
+        details:
+          type: array
+          description: Mensajes de validación Sequelize presentes en algunos errores 400.
+          items: { type: string }
+    InternalServerError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Error interno del servidor
     Message:
       type: object
       required: [message]
@@ -796,7 +818,7 @@ components:
       description: Error interno del servidor
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema: { $ref: '#/components/schemas/InternalServerError' }
     Message:
       description: Operación realizada correctamente
       content:

@@ -1,4 +1,5 @@
 const { Tag, Post, Post_Images, User } = require('../models');
+const { serverError } = require('../utils/serverError');
 
 const createTag = async (req, res) => {
   try {
@@ -21,7 +22,7 @@ const createTag = async (req, res) => {
       data: tag
     });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -30,7 +31,7 @@ const getTags = async (req, res) => {
     const tags = await Tag.findAll();
     return res.status(200).json({ data: tags });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -45,7 +46,7 @@ const getTagById = async (req, res) => {
 
     return res.status(200).json({ data: tag });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -76,7 +77,7 @@ const getPostsByTag = async (req, res) => {
       data: tag.posts
     });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -114,7 +115,7 @@ const updateTag = async (req, res) => {
         details: error.errors.map(({ message }) => message)
       });
     }
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -130,7 +131,7 @@ const deleteTag = async (req, res) => {
     await tag.destroy();
     return res.status(200).json({ message: 'Etiqueta eliminada exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 

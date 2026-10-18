@@ -158,10 +158,13 @@ Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
 ## Reglas de negocio y validaciones
 
 - `User.nickName` es obligatorio y único.
+- `nickName` en los endpoints de usuario y `name` en los endpoints de etiqueta
+  admiten hasta 255 caracteres.
 - Las publicaciones requieren una descripción no vacía. Las imágenes y tags
   son opcionales al crear una publicación.
-- Las imágenes se pueden asociar por URL y agregar o quitar luego de crear el
-  post.
+- Las URLs de imagen deben usar `http` o `https` y tener como máximo 255
+  caracteres. Se pueden asociar al crear la publicación o después, y luego
+  agregar o quitar.
 - Para crear un comentario, deben existir tanto el usuario como la
   publicación.
 - Los nombres de etiquetas se normalizan a minúsculas en las operaciones que
@@ -171,7 +174,9 @@ Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
   obtenido al restar `COMMENT_EXPIRATION_MONTHS` meses calendario a la fecha
   actual. Se oculta en las consultas de publicaciones y comentarios, pero no
   se elimina de la base de datos. El cálculo ajusta el día cuando el mes de
-  destino es más corto.
+  destino es más corto. Un comentario vencido no se puede consultar ni
+  actualizar: ambas operaciones responden `404` con `Comentario no encontrado`.
+  Sí se puede eliminar mediante `DELETE`.
 - Los esquemas Joi validan cuerpos y parámetros de ruta antes de ejecutar los
   controladores. Los IDs de ruta deben ser enteros positivos.
 - Los objetos Joi no permiten propiedades adicionales. Los textos se recortan
@@ -189,15 +194,15 @@ Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
 
 | Solicitud | Campos | Validación |
 | --- | --- | --- |
-| Crear o actualizar usuario | `nickName` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear o actualizar usuario | `nickName` | Texto obligatorio; se recortan espacios, no puede quedar vacío y admite hasta 255 caracteres. |
 | Crear publicación | `description` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
-| Crear publicación | `images` | Opcional; array de URI. |
+| Crear publicación | `images` | Opcional; array de URLs `http` o `https` de hasta 255 caracteres cada una. |
 | Crear publicación | `tags` | Opcional; array de textos no vacíos después de recortar espacios. |
 | Actualizar publicación | `description` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
-| Agregar imagen por URL | `url` | URI obligatoria. |
+| Agregar imagen por URL | `url` | URL `http` o `https` obligatoria, de hasta 255 caracteres. |
 | Crear comentario | `content`, `userId` | Contenido no vacío y `userId` entero positivo; ambos obligatorios. |
 | Actualizar comentario | `content` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
-| Crear, actualizar o asociar etiqueta | `name` | Texto obligatorio; se recortan espacios y no puede quedar vacío. |
+| Crear, actualizar o asociar etiqueta | `name` | Texto obligatorio; se recortan espacios, no puede quedar vacío y admite hasta 255 caracteres. |
 | Parámetros de ruta | `id`, `postId`, `tagId`, `imageId`, `targetUserId` | Enteros positivos. |
 
 La validación de estructura no sustituye la validación de integridad
@@ -253,8 +258,8 @@ con `Content-Type: application/json`, salvo la carga de archivos, que usa
 | `POST` | `/api/posts/:postId/comments` | Crear comentario. Cuerpo: `{"content":"...","userId":1}`. |
 | `GET` | `/api/posts/:postId/comments` | Listar comentarios visibles de la publicación. |
 | `GET` | `/api/posts/comments/:id` | Obtener un comentario si aún es visible. |
-| `PUT` | `/api/posts/comments/:id` | Actualizar contenido. Cuerpo: `{"content":"..."}`. |
-| `DELETE` | `/api/posts/comments/:id` | Eliminar comentario. |
+| `PUT` | `/api/posts/comments/:id` | Actualizar contenido visible. Si el comentario está vencido responde `404` con `Comentario no encontrado`. Cuerpo: `{"content":"..."}`. |
+| `DELETE` | `/api/posts/comments/:id` | Eliminar comentario, incluso si está vencido. |
 
 ### Etiquetas
 
@@ -301,6 +306,12 @@ una lista de errores de validación:
   "error": ["\"nickName\" es obligatorio"]
 }
 ```
+
+Los errores internos `500` solo incluyen el mensaje genérico
+`Error interno del servidor`; los detalles de la excepción se registran en la
+consola del servidor y no se envían en la respuesta. Algunos errores de
+validación de Sequelize en respuestas `400` pueden incluir `details` como una
+lista de mensajes.
 
 | Código | Uso |
 | --- | --- |
@@ -371,7 +382,8 @@ Para ejecutarla manualmente:
 │   ├── routes/                        # Rutas Express
 │   ├── schemas/                       # Esquemas Joi por recurso
 │   ├── utils/
-│   │   └── commentVisibility.js       # Cálculo del umbral de visibilidad
+│   │   ├── commentVisibility.js       # Cálculo del umbral de visibilidad
+│   │   └── serverError.js             # Registro y respuesta genérica de errores 500
 │   ├── app.js                         # Configuración de Express
 │   ├── index.js                       # Sincronización e inicio del servidor
 │   └── README.md                      # Esta guía

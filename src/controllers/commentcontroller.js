@@ -1,4 +1,5 @@
 const { User, Post, Comment } = require('../models');
+const { serverError } = require('../utils/serverError');
 
 const createComment = async (req, res) => {
   try {
@@ -29,7 +30,7 @@ const createComment = async (req, res) => {
     });
 
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -44,10 +45,7 @@ const getCommentById = async (req, res) => {
 
     return res.status(200).json({ data: comment });
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -78,10 +76,7 @@ const getPostComments = async (req, res) => {
     });
 
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -92,7 +87,7 @@ const updateComment = async (req, res) => {
     const { content } = req.body;
 
     const comment = await Comment.findByPk(id);
-    if (!comment) {
+    if (!comment || !comment.isVisible) {
       return res.status(404).json({ error: 'Comentario no encontrado' });
     }
 
@@ -104,7 +99,7 @@ const updateComment = async (req, res) => {
       data: comment
     });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -120,7 +115,7 @@ const deleteComment = async (req, res) => {
     await comment.destroy();
     return res.status(200).json({ message: 'Comentario eliminado exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 

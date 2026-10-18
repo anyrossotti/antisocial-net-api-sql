@@ -81,6 +81,6 @@ Al iniciar el servidor, Sequelize muestra en consola las consultas que modifican
 2. En Postman, seleccioná **Import > File** y abrí `postman/anti-socialnet.postman_collection.json`.
 3. Si cambiaste el puerto, actualizá la variable `baseUrl` de la colección. El valor predeterminado es `http://localhost:3000`.
 4. Ejecutá la colección en orden con **Run**. Las solicitudes crean datos de prueba, guardan sus IDs automáticamente, verifican los códigos HTTP esperados e incluyen casos de error. La carpeta **06 - Limpieza** elimina los datos creados.
-5. Para probar la carga de archivos, elegí una imagen JPEG, PNG, GIF o WebP de hasta 5 MB en el campo `imagen` de la solicitud correspondiente antes de ejecutarla. La solicitud siguiente comprueba el error esperado cuando no se adjunta ningún archivo.
+5. Para probar la carga de archivos, elegí una imagen JPEG, PNG, GIF o WebP de hasta 5 MB en el campo `image` de la solicitud correspondiente antes de ejecutarla. La solicitud siguiente comprueba el error esperado cuando no se adjunta ningún archivo.
 
 Se recomienda Postman para ejecutar la colección completa, ya que usa scripts para encadenar IDs entre solicitudes. En Thunder Client se pueden importar las solicitudes, pero puede ser necesario configurar manualmente las variables y ejecutar cada solicitud en orden.

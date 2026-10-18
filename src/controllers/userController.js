@@ -1,5 +1,6 @@
 const { User, Post, Post_Images, Tag, Comment, Follow } = require('../models');
 const { removeStoredImage } = require('../config/imageStorage');
+const { serverError } = require('../utils/serverError');
 
 const createUser = async (req, res) => {
   try {
@@ -26,10 +27,7 @@ const createUser = async (req, res) => {
       });
     }
 
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -42,10 +40,7 @@ const getUserById = async (req, res) => {
 
     return res.status(200).json({ data: user });
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -94,10 +89,7 @@ const getUserPosts = async (req, res) => {
     });
 
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -127,7 +119,7 @@ const getFollowers = async (req, res) => {
       pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) }
     });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -157,7 +149,7 @@ const getFollowing = async (req, res) => {
       pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) }
     });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -188,7 +180,7 @@ const followUser = async (req, res) => {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).json({ error: 'El usuario ya sigue a este usuario' });
     }
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -210,7 +202,7 @@ const unfollowUser = async (req, res) => {
 
     return res.status(200).json({ message: 'Se dejó de seguir al usuario exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -220,7 +212,7 @@ const getUsers = async (req, res) => {
     const users = await User.findAll();
     return res.status(200).json({ data: users });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -256,7 +248,7 @@ const updateUser = async (req, res) => {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).json({ error: 'El nickName ya está en uso' });
     }
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -277,7 +269,7 @@ const deleteUser = async (req, res) => {
     await user.destroy();
     return res.status(200).json({ message: 'Usuario eliminado exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 

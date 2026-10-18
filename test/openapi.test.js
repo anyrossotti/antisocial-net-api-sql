@@ -62,6 +62,29 @@ test('OpenAPI documents every implemented API operation and response', () => {
   assert.match(openapi.components.schemas.Comment.properties.isVisible.description, /virtual/i);
   assert.equal(openapi.components.schemas.Post.properties.description.type, 'string');
   assert.equal(openapi.components.schemas.Tag.properties.name.type, 'string');
+  assert.equal(openapi.components.schemas.UserInput.properties.nickName.maxLength, 255);
+  assert.equal(openapi.components.schemas.TagInput.properties.name.maxLength, 255);
+  assert.equal(openapi.components.schemas.PostInput.properties.images.items.maxLength, 255);
+  assert.equal(
+    openapi.components.schemas.PostInput.properties.images.items.description,
+    'URL http o https'
+  );
+  assert.equal(openapi.components.schemas.ImageInput.properties.url.maxLength, 255);
+  assert.equal(
+    openapi.components.schemas.ImageInput.properties.url.description,
+    'URL http o https'
+  );
+  assert.equal(
+    openapi.paths['/api/posts/comments/{id}'].put.description,
+    'un comentario vencido está oculto y responde 404; solo puede eliminarse'
+  );
+  assert.equal(openapi.components.schemas.Error.properties.details.type, 'array');
+  assert.equal(openapi.components.schemas.InternalServerError.properties.error.type, 'string');
+  assert.equal(openapi.components.schemas.InternalServerError.properties.details, undefined);
+  assert.equal(
+    openapi.components.responses.InternalError.content['application/json'].schema.$ref,
+    '#/components/schemas/InternalServerError'
+  );
   assert.ok(openapi.paths['/api/posts/{postId}/images/upload'].post.responses['413']);
   assert.ok(!openapi.paths['/api/posts/{postId}/imagenes']);
 });

@@ -1,9 +1,11 @@
 const Joi = require('joi');
 
+const imageUrl = Joi.string().uri({ scheme: ['http', 'https'] }).max(255);
+
 const createPostSchema = Joi.object({
   description: Joi.string().trim().min(1).required(),
-  images: Joi.array().items(Joi.string().uri()).optional(),
-  tags: Joi.array().items(Joi.string().trim().min(1)).optional()
+  images: Joi.array().items(imageUrl).optional(),
+  tags: Joi.array().items(Joi.string().trim().min(1).max(255)).optional()
 });
 
 const postIdSchema = Joi.object({
@@ -15,7 +17,7 @@ const postParamSchema = Joi.object({
 });
 
 const addPostImageSchema = Joi.object({
-  url: Joi.string().uri().required(),
+  url: imageUrl.required(),
 });
 
 const postImageParamsSchema = Joi.object({

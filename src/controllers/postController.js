@@ -1,6 +1,7 @@
 //Importo los modelos que corresponden, que voy a usar
 const { sequelize, User, Post, Post_Images, Tag, Comment } = require('../models');
 const { isSupportedImage, removeStoredImage, saveImage } = require('../config/imageStorage');
+const { serverError } = require('../utils/serverError');
 
 const postIncludes = () => [
   { model: User, as: 'user', attributes: ['id', 'nickName'] },
@@ -30,10 +31,7 @@ const getPosts = async (req, res) => {
 
     return res.status(200).json({ data: postsData });
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -54,10 +52,7 @@ const getPostById = async (req, res) => {
 
     return res.status(200).json({ data: postData });
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -70,10 +65,7 @@ const getImageById = async (req, res) => {
 
     return res.status(200).json({ data: image });
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -132,10 +124,7 @@ const createPost = async (req, res) => {
     });
 
   } catch (error) {
-    return res.status(500).json({
-      error: 'Error interno del servidor',
-      details: error.message
-    });
+    return serverError(res, error);
   }
 };
 
@@ -161,7 +150,7 @@ const addImage = async (req, res) => {
 
     return res.status(201).json({ message: 'Imagen agregada exitosamente', data: newImage });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -195,7 +184,7 @@ const uploadImage = async (req, res) => {
 
     return res.status(201).json({ message: 'Imagen cargada exitosamente', data: image });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -214,7 +203,7 @@ const removeImage = async (req, res) => {
 
     return res.status(200).json({ message: 'Imagen eliminada exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -239,7 +228,7 @@ const deletePost = async (req, res) => {
 
     return res.status(200).json({ message: 'Publicación eliminada exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -263,7 +252,7 @@ const updatePost = async (req, res) => {
       data: post
     });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -287,7 +276,7 @@ const removeTagFromPost = async (req, res) => {
 
     return res.status(200).json({ message: 'Etiqueta quitada de la publicación exitosamente' });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -314,7 +303,7 @@ const addTagToPost = async (req, res) => {
 
     return res.status(200).json({ message: 'Etiqueta agregada a la publicación exitosamente', data: tag });
   } catch (error) {
-    return res.status(500).json({ error: 'Error interno del servidor', details: error.message });
+    return serverError(res, error);
   }
 };
 

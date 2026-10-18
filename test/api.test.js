@@ -103,6 +103,9 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal(invalidUser.status, 400);
     assert.deepEqual(invalidUser.body.error, ['"nickName" es obligatorio']);
     assert.equal((await send('POST', '/api/users', { nickName: '   ' })).status, 400);
+    assert.equal((await send('POST', '/api/users', {
+      nickName: 'n'.repeat(256)
+    })).status, 400);
     invalidUser = await send('POST', '/api/users', { nickName: `user_${suffix}` });
     assert.equal(invalidUser.status, 400);
     assert.equal(invalidUser.body.error, 'El nickName ya está en uso');
@@ -141,6 +144,18 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.equal((await send('POST', `/api/users/${userId}/posts`, {
       description: ' ',
       images: ['not-a-url']
+    })).status, 400);
+    assert.equal((await send('POST', `/api/users/${userId}/posts`, {
+      description: `invalid_image_url_${suffix}`,
+      images: ['javascript:alert(1)']
+    })).status, 400);
+    assert.equal((await send('POST', `/api/users/${userId}/posts`, {
+      description: `long_image_url_${suffix}`,
+      images: [`https://example.com/${'a'.repeat(250)}`]
+    })).status, 400);
+    assert.equal((await send('POST', `/api/users/${userId}/posts`, {
+      description: `long_tag_${suffix}`,
+      tags: ['t'.repeat(256)]
     })).status, 400);
     assert.equal((await send('POST', '/api/users/999999999/posts', {
       description: `orphan_${suffix}`
@@ -202,6 +217,12 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     const addedImageId = result.body.data.id;
     assert.equal((await send('GET', `/api/posts/images/${addedImageId}`)).status, 200);
     assert.equal((await send('POST', `/api/posts/${postId}/images`, { url: 'bad-url' })).status, 400);
+    assert.equal((await send('POST', `/api/posts/${postId}/images`, {
+      url: 'javascript:alert(1)'
+    })).status, 400);
+    assert.equal((await send('POST', `/api/posts/${postId}/images`, {
+      url: `https://example.com/${'a'.repeat(250)}`
+    })).status, 400);
     assert.equal((await send('POST', '/api/posts/999999999/images', {
       url: `https://example.com/missing_${suffix}.png`
     })).status, 404);
@@ -398,7 +419,9 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
       process.env.COMMENT_EXPIRATION_MONTHS = originalExpirationMonths;
     }
 
-    assert.equal((await send('GET', `/api/posts/comments/${expiredComment.id}`)).status, 404);
+    const expiredLookup = await send('GET', `/api/posts/comments/${expiredComment.id}`);
+    assert.equal(expiredLookup.status, 404);
+    assert.deepEqual(expiredLookup.body, { error: 'Comentario no encontrado' });
 
     const listedComments = await send('GET', `/api/posts/${postId}/comments`);
     assert.equal(listedComments.status, 200);
@@ -419,11 +442,20 @@ test('API CRUD, validaciones, relaciones y registro de escrituras', async t => {
     assert.ok(userPosts.body.data.every(userPost => (
       userPost.comments.every(comment => comment.id !== expiredComment.id)
     )));
+    const expiredUpdate = await send('PUT', `/api/posts/comments/${expiredComment.id}`, {
+      content: `cannot_update_expired_${suffix}`
+    });
+    assert.equal(expiredUpdate.status, 404);
+    assert.deepEqual(expiredUpdate.body, expiredLookup.body);
+    assert.equal((await send('DELETE', `/api/posts/comments/${expiredComment.id}`)).status, 200);
   });
 
   await t.test('etiquetas y asociación con publicaciones', async () => {
     assert.equal((await send('POST', '/api/tags', {})).status, 400);
     assert.equal((await send('POST', '/api/tags', { name: '  ' })).status, 400);
+    assert.equal((await send('POST', '/api/tags', {
+      name: 't'.repeat(256)
+    })).status, 400);
     let result = await send('POST', '/api/tags', { name: `tag_${suffix}` });
     assert.equal(result.status, 201);
     assert.equal(result.body.data.name, `tag_${suffix}`);
