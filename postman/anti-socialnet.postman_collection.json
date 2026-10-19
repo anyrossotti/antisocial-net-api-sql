@@ -50,7 +50,8 @@
     { "key": "postTagId", "value": "" },
     { "key": "addedImageId", "value": "" },
     { "key": "tagId", "value": "" },
-    { "key": "commentId", "value": "" }
+    { "key": "commentId", "value": "" },
+    { "key": "duplicateTagsPostId", "value": "" }
   ],
   "item": [
     {
@@ -95,6 +96,11 @@
           "request": { "method": "GET", "url": "{{baseUrl}}/api/users/999999999" }
         },
         {
+          "name": "Eliminar usuario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/users/999999" }
+        },
+        {
           "name": "Actualizar usuario",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
           "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nickName\": \"actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}" }
@@ -112,6 +118,19 @@
           "name": "Crear publicacion con imagen URL y etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'postId');"] } }],
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Publicacion de prueba {{runId}}\",\n  \"images\": [\"https://example.com/image-{{runId}}.png\"],\n  \"tags\": [\"coleccion_{{runId}}\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
+        },
+        {
+          "name": "Crear publicacion con tags repetidas - espera 201",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);", "pm.collectionVariables.set('captureAs', 'duplicateTagsPostId');"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('El post contiene una sola etiqueta normalizada', function () {", "  const payload = pm.response.json().data;", "  pm.expect(payload.tags).to.have.lengthOf(1);", "  pm.expect(payload.tags[0].name).to.eql('viajes');", "});"] } }
+          ],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Publicacion con tags repetidas {{runId}}\",\n  \"tags\": [\"Viajes\", \"viajes\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/{{userId}}/posts" }
+        },
+        {
+          "name": "Crear publicacion para usuario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Publicacion de prueba\",\n  \"tags\": []\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/users/999999/posts" }
         },
         {
           "name": "Crear publicacion sin description - espera 400",
@@ -139,6 +158,16 @@
           "name": "Obtener publicacion inexistente - espera 404",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/999999999" }
+        },
+        {
+          "name": "Eliminar publicacion inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/999999" }
+        },
+        {
+          "name": "Eliminar imagen inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/images/999999" }
         },
         {
           "name": "Actualizar publicacion",
@@ -187,6 +216,11 @@
           "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"Comentario de prueba\",\n  \"userId\": 999999999\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/{{postId}}/comments" }
         },
         {
+          "name": "Comentar publicacion inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"content\": \"Comentario de prueba\",\n  \"userId\": {{userId}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/posts/999999/comments" }
+        },
+        {
           "name": "Obtener comentario por ID",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comments/{{commentId}}" }
         },
@@ -194,6 +228,11 @@
           "name": "Obtener comentario inexistente - espera 404",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/comments/999999999" }
+        },
+        {
+          "name": "Eliminar comentario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/comments/999999" }
         },
         {
           "name": "Listar comentarios visibles",
@@ -247,6 +286,16 @@
           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/{{postId}}/tags/{{tagId}}" }
         },
         {
+          "name": "Quitar etiqueta inexistente de publicacion - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/999999/tags/999999" }
+        },
+        {
+          "name": "Eliminar etiqueta inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/999999" }
+        },
+        {
           "name": "Actualizar etiqueta",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
           "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"tag_actualizado_{{runId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/tags/{{tagId}}" }
@@ -260,6 +309,16 @@
           "name": "Seguir al segundo usuario",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 201);"] } }],
           "request": { "method": "POST", "url": "{{baseUrl}}/api/users/{{userId}}/following/{{userBId}}" }
+        },
+        {
+          "name": "Seguir a usuario inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/users/{{userId}}/following/999999" }
+        },
+        {
+          "name": "Seguir con usuario de origen inexistente - espera 404",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 404);"] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/users/999999/following/{{userId}}" }
         },
         {
           "name": "Seguir de nuevo - espera 400",
@@ -294,6 +353,11 @@
     {
       "name": "06 - Limpieza",
       "item": [
+        {
+          "name": "Eliminar publicacion con tags repetidas - espera 200",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/posts/{{duplicateTagsPostId}}" }
+        },
         {
           "name": "Eliminar publicacion de prueba",
           "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('expectedStatus', 200);"] } }],

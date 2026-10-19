@@ -3,3 +3,4 @@ node_modules
 src/db/*.sqlite
 src/db/*.sqlite-*
 uploads/
+uploads-postman/

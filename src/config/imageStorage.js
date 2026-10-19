@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const uploadDirectory = path.resolve(__dirname, '../../uploads');
+const projectRoot = path.resolve(__dirname, '../..');
+const uploadDirectory = path.resolve(projectRoot, process.env.UPLOAD_DIRECTORY || 'uploads');
 const supportedImageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
 const imageExtensions = {
   'image/jpeg': '.jpg',

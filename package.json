@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "test": "node --test"
+    "start:postman": "node scripts/start-postman.js"
   },
   "author": "Gerardo Gonzalez Tulian",
   "license": "MIT",

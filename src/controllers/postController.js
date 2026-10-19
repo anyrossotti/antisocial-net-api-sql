@@ -93,10 +93,11 @@ const createPost = async (req, res) => {
 
       if (tags?.length) {
         const tagInstances = [];
+        const normalizedTags = [...new Set(tags.map(tagName => tagName.trim().toLowerCase()))];
 
-        for (const tagName of tags) {
+        for (const tagName of normalizedTags) {
           const [tag] = await Tag.findOrCreate({
-            where: { name: tagName.toLowerCase() },
+            where: { name: tagName },
             transaction
           });
           tagInstances.push(tag);

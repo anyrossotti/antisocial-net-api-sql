@@ -17,7 +17,7 @@ con Node.js, Express, Sequelize y Joi, y usa una base de datos relacional.
 6. [Documentación de la API](#documentación-de-la-api)
 7. [Endpoints](#endpoints)
 8. [Respuestas y errores](#respuestas-y-errores)
-9. [Pruebas](#pruebas)
+9. [Colección Postman](#colección-postman)
 10. [Estructura del proyecto](#estructura-del-proyecto)
 
 ## Tecnologías y alcance
@@ -36,8 +36,7 @@ con Node.js, Express, Sequelize y Joi, y usa una base de datos relacional.
 | Desarrollo | Nodemon |
 
 El MVP permite gestionar usuarios, publicaciones, imágenes por URL,
-comentarios y etiquetas. También incluye documentación OpenAPI en YAML y una
-colección Postman.
+comentarios y etiquetas. También incluye documentación OpenAPI en YAML y una colección Postman.
 
 Además del alcance obligatorio, el proyecto implementa los dos bonus:
 
@@ -56,8 +55,7 @@ Se requiere Node.js 18 o superior y npm. Desde la raíz del repositorio:
 npm install
 ```
 
-Copiá el archivo de ejemplo de variables de entorno si querés personalizar la
-configuración:
+Copiá el archivo de ejemplo de variables de entorno si querés personalizar la configuración:
 
 ```powershell
 Copy-Item .env.example .env
@@ -73,20 +71,14 @@ npm start
 npm run dev
 ```
 
-Por defecto, el servidor escucha en `http://localhost:3000`. Antes de
-sincronizar los modelos, el servidor renombra las columnas del
-esquema anterior que estaban en español y conserva las fechas originales de
-los comentarios en `createdAt`. Luego `sync({ force: false })` crea las tablas
-faltantes sin borrar las existentes.
+Por defecto, el servidor escucha en `http://localhost:3000`. Antes de sincronizar los modelos, el servidor renombra las columnas del esquema anterior que estaban en español y conserva las fechas originales de los comentarios en `createdAt`. Luego `sync({ force: false })` crea las tablas faltantes sin borrar las existentes.
 
-La base SQLite se crea por defecto en
-`src/db/unahur_social.sqlite`; el directorio se crea automáticamente y los
+La base SQLite se crea por defecto en `src/db/unahur_social.sqlite`; el directorio se crea automáticamente y los
 archivos de base locales están excluidos de Git.
 
 ## Configuración
 
-Las variables se leen desde `.env` en la raíz del repositorio. La configuración
-de base de datos está en `src/config/database.js`.
+Las variables se leen desde `.env` en la raíz del repositorio. La configuración de base de datos está en `src/config/database.js`.
 
 | Variable | Valor por defecto | Descripción |
 | --- | --- | --- |
@@ -101,6 +93,7 @@ de base de datos está en `src/config/database.js`.
 | `DB_PASSWORD` | *(vacío)* | Contraseña de la base de datos. |
 | `DB_LOGGING` | habilitado | Establecer en `false` para desactivar el registro de escrituras SQL. |
 | `IMAGE_STORAGE` | `local` | Almacenamiento de imágenes: `local` o `cloudinary`. Cualquier otro valor impide iniciar el servidor. |
+| `UPLOAD_DIRECTORY` | `uploads/` | Directorio local para las imágenes subidas, relativo a la raíz del repositorio. |
 | `CLOUDINARY_CLOUD_NAME` | *(vacío)* | Nombre del cloud de Cloudinary; solo se usa si `IMAGE_STORAGE=cloudinary`. |
 | `CLOUDINARY_API_KEY` | *(vacío)* | Clave API de Cloudinary; solo se usa si `IMAGE_STORAGE=cloudinary`. |
 | `CLOUDINARY_API_SECRET` | *(vacío)* | Secreto API de Cloudinary; solo se usa si `IMAGE_STORAGE=cloudinary`. |
@@ -115,30 +108,18 @@ COMMENT_EXPIRATION_MONTHS=3
 IMAGE_STORAGE=local
 ```
 
-La carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB; el servidor valida el
-contenido y guarda la imagen según `IMAGE_STORAGE`. En modo `local`, escribe el
-archivo en `uploads/` con un nombre aleatorio y devuelve una URL `/uploads/...`;
-`publicId` queda en `null`. En modo `cloudinary`, usa Cloudinary y guarda su URL
-segura y su identificador remoto. Para ese modo, completá las tres variables de
-Cloudinary con los valores de tu panel; si falta alguna, el servidor no inicia.
+La carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB; el servidor valida el contenido y guarda la imagen según `IMAGE_STORAGE`. En modo `local`, escribe el archivo en `uploads/` con un nombre aleatorio y devuelve una URL `/uploads/...`; `publicId` queda en `null`. En modo `cloudinary`, usa Cloudinary y guarda su URL segura y su identificador remoto. Para ese modo, completá las tres variables de Cloudinary con los valores de tu panel; si falta alguna, el servidor no inicia.
 Las imágenes agregadas por URL siguen funcionando sin cambios.
 
-Para usar otro motor compatible con Sequelize, instalá su driver y configurá
-`DB_DIALECT` junto con los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`,
-`DB_USER` y `DB_PASSWORD`). No es necesario cambiar los modelos ni los
-controladores. Por ejemplo, para PostgreSQL se necesita `pg`; para MySQL,
-`mysql2`. `DB_STORAGE` solo se usa con SQLite.
+Para usar otro motor compatible con Sequelize, instalá su driver y configurá `DB_DIALECT` junto con los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`). No es necesario cambiar los modelos ni los
+controladores. Por ejemplo, para PostgreSQL se necesita `pg`; para MySQL, `mysql2`. `DB_STORAGE` solo se usa con SQLite.
 
-El registro SQL muestra las sentencias que modifican datos (`INSERT`,
-`UPDATE`, `DELETE` y `REPLACE`) y omite las lecturas. Estas sentencias pueden
-incluir valores enviados a la base de datos; desactivá `DB_LOGGING` si no
+El registro SQL muestra las sentencias que modifican datos (`INSERT`, `UPDATE`, `DELETE` y `REPLACE`) y omite las lecturas. Estas sentencias pueden incluir valores enviados a la base de datos; desactivá `DB_LOGGING` si no
 querés mostrarlos.
 
 ## Modelo de datos
 
-El diagrama entidad-relación y las decisiones del modelo están documentados
-en [docs/DER.md](../docs/DER.md). También está disponible la imagen del
-[diagrama DER](../docs/DER.png).
+El diagrama entidad-relación y las decisiones del modelo están documentados en [docs/DER.md](../docs/DER.md). También está disponible la imagen del [diagrama DER](../docs/DER.png).
 
 | Entidad | Descripción y relaciones principales |
 | --- | --- |
@@ -150,45 +131,23 @@ en [docs/DER.md](../docs/DER.md). También está disponible la imagen del
 | `Post_Tags` | Asociación muchos-a-muchos entre publicaciones y etiquetas. |
 | `Follow` | Asociación autorreferenciada muchos-a-muchos que relaciona al usuario seguidor con el usuario seguido. |
 
-Las claves foráneas requeridas preservan la integridad de las relaciones. Las
-eliminaciones de usuarios o publicaciones limpian sus registros dependientes.
-`Comment.isVisible` no es una columna persistida: es un atributo virtual de
-Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
+Las claves foráneas requeridas preservan la integridad de las relaciones. Las eliminaciones de usuarios o publicaciones limpian sus registros dependientes. 
+`Comment.isVisible` no es una columna persistida: es un atributo virtual de Sequelize calculado con `createdAt` y `COMMENT_EXPIRATION_MONTHS`.
 
 ## Reglas de negocio y validaciones
 
 - `User.nickName` es obligatorio y único.
-- `nickName` en los endpoints de usuario y `name` en los endpoints de etiqueta
-  admiten hasta 255 caracteres.
-- Las publicaciones requieren una descripción no vacía. Las imágenes y tags
-  son opcionales al crear una publicación.
-- Las URLs de imagen deben usar `http` o `https` y tener como máximo 255
-  caracteres. Se pueden asociar al crear la publicación o después, y luego
-  agregar o quitar.
-- Para crear un comentario, deben existir tanto el usuario como la
-  publicación.
-- Los nombres de etiquetas se normalizan a minúsculas en las operaciones que
-  las crean o asocian. Una etiqueta se puede reutilizar en varias
-  publicaciones.
-- Un comentario es visible si su `createdAt` es igual o posterior al límite
-  obtenido al restar `COMMENT_EXPIRATION_MONTHS` meses calendario a la fecha
-  actual. Se oculta en las consultas de publicaciones y comentarios, pero no
-  se elimina de la base de datos. El cálculo ajusta el día cuando el mes de
-  destino es más corto. Un comentario vencido no se puede consultar ni
-  actualizar: ambas operaciones responden `404` con `Comentario no encontrado`.
+- `nickName` en los endpoints de usuario y `name` en los endpoints de etiqueta admiten hasta 255 caracteres.
+- Las publicaciones requieren una descripción no vacía. Las imágenes y tags son opcionales al crear una publicación.
+- Las URLs de imagen deben usar `http` o `https` y tener como máximo 255 caracteres. Se pueden asociar al crear la publicación o después, y luego agregar o quitar.
+- Para crear un comentario, deben existir tanto el usuario como la publicación.
+- Los nombres de etiquetas se normalizan a minúsculas en las operaciones que las crean o asocian. Una etiqueta se puede reutilizar en varias publicaciones.
+- Un comentario es visible si su `createdAt` es igual o posterior al límite obtenido al restar `COMMENT_EXPIRATION_MONTHS` meses calendario a la fecha actual. Se oculta en las consultas de publicaciones y comentarios, pero no se elimina de la base de datos. El cálculo ajusta el día cuando el mes de destino es más corto. Un comentario vencido no se puede consultar ni actualizar: ambas operaciones responden `404` con `Comentario no encontrado`.
   Sí se puede eliminar mediante `DELETE`.
-- Los esquemas Joi validan cuerpos y parámetros de ruta antes de ejecutar los
-  controladores. Los IDs de ruta deben ser enteros positivos.
-- Los objetos Joi no permiten propiedades adicionales. Los textos se recortan
-  antes de validar cuando el esquema define `trim()`.
-- El bonus de seguimiento no permite que un usuario se siga a sí mismo ni que
-  se duplique una relación. Si se elimina cualquiera de los usuarios, la
-  relación se elimina en cascada.
-- El bonus de carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB. El contenido
-  del archivo se verifica además del tipo MIME declarado. En modo `local` se
-  guarda en `uploads/`; en modo `cloudinary` se guarda en Cloudinary. Al borrar
-  imágenes, publicaciones o usuarios, también se elimina el archivo local o
-  remoto correspondiente.
+- Los esquemas Joi validan cuerpos y parámetros de ruta antes de ejecutar los controladores. Los IDs de ruta deben ser enteros positivos.
+- Los objetos Joi no permiten propiedades adicionales. Los textos se recortan antes de validar cuando el esquema define `trim()`.
+- El bonus de seguimiento no permite que un usuario se siga a sí mismo ni que se duplique una relación. Si se elimina cualquiera de los usuarios, la relación se elimina en cascada.
+- El bonus de carga acepta JPEG, PNG, GIF y WebP de hasta 5 MB. El contenido del archivo se verifica además del tipo MIME declarado. En modo `local` se guarda en `uploads/`; en modo `cloudinary` se guarda en Cloudinary. Al borrar imágenes, publicaciones o usuarios, también se elimina el archivo local o remoto correspondiente.
 
 ### Reglas de entrada Joi
 
@@ -217,14 +176,11 @@ La especificación OpenAPI en YAML está en
 - Interfaz interactiva: `http://localhost:3000/api-docs`
 - Prefijo de la API: `http://localhost:3000/api`
 
-La especificación describe las operaciones, parámetros, cuerpos de solicitud,
-respuestas y errores. Incluye las rutas del MVP y las funciones bonus.
+La especificación describe las operaciones, parámetros, cuerpos de solicitud, respuestas y errores. Incluye las rutas del MVP y las funciones bonus.
 
 ## Endpoints
 
-Todos los endpoints están bajo el prefijo `/api`. Los cuerpos JSON se envían
-con `Content-Type: application/json`, salvo la carga de archivos, que usa
-`multipart/form-data`.
+Todos los endpoints están bajo el prefijo `/api`. Los cuerpos JSON se envían con `Content-Type: application/json`, salvo la carga de archivos, que usa `multipart/form-data`.
 
 ### Usuarios y publicaciones
 
@@ -285,8 +241,7 @@ con `Content-Type: application/json`, salvo la carga de archivos, que usa
 
 ## Respuestas y errores
 
-Las respuestas exitosas suelen incluir el recurso o la lista en `data`; algunas
-operaciones agregan también un mensaje.
+Las respuestas exitosas suelen incluir el recurso o la lista en `data`; algunas operaciones agregan también un mensaje.
 
 ```json
 {
@@ -298,8 +253,7 @@ operaciones agregan también un mensaje.
 }
 ```
 
-Los errores usan el campo `error`. Según la operación puede ser un mensaje o
-una lista de errores de validación:
+Los errores usan el campo `error`. Según la operación puede ser un mensaje o una lista de errores de validación:
 
 ```json
 {
@@ -307,11 +261,7 @@ una lista de errores de validación:
 }
 ```
 
-Los errores internos `500` solo incluyen el mensaje genérico
-`Error interno del servidor`; los detalles de la excepción se registran en la
-consola del servidor y no se envían en la respuesta. Algunos errores de
-validación de Sequelize en respuestas `400` pueden incluir `details` como una
-lista de mensajes.
+Los errores internos `500` solo incluyen el mensaje genérico `Error interno del servidor`; los detalles de la excepción se registran en la consola del servidor y no se envían en la respuesta. Algunos errores de validación de Sequelize en respuestas `400` pueden incluir `details` como una lista de mensajes.
 
 | Código | Uso |
 | --- | --- |
@@ -322,39 +272,53 @@ lista de mensajes.
 | `413` | Archivo de imagen mayor que 5 MB. |
 | `500` | Error interno no esperado. |
 
-El servidor también devuelve `400` para JSON mal formado y `404` para rutas
-que no existen. Los mensajes concretos de validación se determinan en tiempo
-de ejecución.
+El servidor también devuelve `400` para JSON mal formado y `404` para rutas que no existen. Los mensajes concretos de validación se determinan en tiempo de ejecución.
 
-## Pruebas
-
-Ejecutá la suite desde la raíz del repositorio:
-
-```bash
-npm test
-```
-
-Las pruebas usan `node:test`, una base SQLite temporal y un servidor HTTP en un
-puerto disponible. Verifican la API y sus validaciones, reglas de visibilidad
-de comentarios, configuración de expiración, relaciones y borrados en
-cascada, migración de columnas heredadas, carga de archivos, y la
-correspondencia de OpenAPI y Postman con las rutas documentadas. No utilizan
-la base SQLite de desarrollo.
+## Colección Postman
 
 La colección Postman está en
 [postman/anti-socialnet.postman_collection.json](../postman/anti-socialnet.postman_collection.json).
-Para ejecutarla manualmente:
+La colección crea y elimina registros mediante la API. Como la limpieza está al
+final del flujo, una interrupción podría dejar datos o archivos sin borrar. Por
+eso se ejecuta contra una instancia con una base SQLite y una carpeta de
+imágenes propias: cualquier residuo queda separado de los datos habituales.
 
-1. Iniciá el servidor con `npm start` o `npm run dev`.
-2. En Postman, seleccioná **Import > File** e importá la colección.
-3. Si el servidor no usa el puerto `3000`, actualizá `baseUrl` en las
-   variables de la colección.
-4. Ejecutá las solicitudes en orden con **Run**. La colección guarda los IDs
-   creados para usarlos en las solicitudes siguientes; la carpeta
-   **06 - Limpieza** elimina los datos de prueba.
-5. Para ejecutar la carga de archivo, seleccioná una imagen JPEG, PNG, GIF o
-   WebP de hasta 5 MB en el campo `image`. La solicitud siguiente comprueba
-   el caso sin archivo.
+Para ejecutar la colección:
+
+1. Detené cualquier servidor que ya esté usando el puerto `3000`.
+2. En una terminal, desde la raíz del repositorio, iniciá la instancia aislada:
+
+   ```bash
+   npm run start:postman
+   ```
+
+   Este comando usa `src/db/postman.sqlite` y `uploads-postman/`, separados de
+   la base y las imágenes habituales. También fuerza almacenamiento local para
+   evitar que las cargas de la colección usen Cloudinary. La API queda en
+   `http://localhost:3000`.
+3. En otra terminal, desde la raíz, ejecutá la colección con Newman:
+
+   ```bash
+   npx newman run postman/anti-socialnet.postman_collection.json
+   ```
+
+Si se interrumpe la colección antes de la limpieza, los registros y archivos
+que queden estarán solo en los recursos aislados de Postman. También podés
+usar Postman para adjuntar un archivo JPEG, PNG, GIF o WebP de hasta 5 MB en
+el campo `image` de la solicitud de carga; Newman no puede completar esa
+solicitud sin que se le proporcione un archivo.
+
+La colección no automatiza el caso de comentarios vencidos: la API no acepta
+una fecha de creación en el cuerpo y la colección no puede asignar una fecha
+antigua mediante sus endpoints. Para evitar una ruta de prueba o acceso directo
+a la base acoplado al flujo, ese escenario queda fuera de Newman. Se puede
+verificar creando un comentario con Sequelize sobre la base aislada de Postman,
+retrocediendo `createdAt` con `update` y `{ silent: true }`, y luego comprobando:
+
+- `GET /api/posts/comments/:id` y `PUT /api/posts/comments/:id` responden
+  `404` (`Comentario no encontrado`).
+- `GET /api/posts/:postId` no incluye el comentario en `data.comments`.
+- `DELETE /api/posts/comments/:id` responde `200`.
 
 ## Estructura del proyecto
 
@@ -377,7 +341,8 @@ Para ejecutarla manualmente:
 │   ├── middlewares/
 │   │   ├── upload-image.js            # Procesamiento del bonus de carga
 │   │   ├── validate-body.js           # Validación Joi del cuerpo
-│   │   └── validate-params.js         # Validación Joi de parámetros
+│   │   ├── validate-params.js         # Validación Joi de parámetros
+│   │   └── validate-query.js          # Validación Joi de parámetros de consulta
 │   ├── models/                        # Modelos y asociaciones Sequelize
 │   ├── routes/                        # Rutas Express
 │   ├── schemas/                       # Esquemas Joi por recurso
@@ -387,10 +352,6 @@ Para ejecutarla manualmente:
 │   ├── app.js                         # Configuración de Express
 │   ├── index.js                       # Sincronización e inicio del servidor
 │   └── README.md                      # Esta guía
-└── test/
-    ├── api.test.js                    # Pruebas de integración HTTP
-    ├── commentExpiration.test.js      # Validación de configuración
-    ├── commentVisibility.test.js      # Cálculo de visibilidad
-    ├── legacyAttributeMigration.test.js # Renombrado de columnas antiguas
-    └── openapi.test.js                # Contratos OpenAPI y Postman
+└── scripts/
+    └── start-postman.js               # Inicio con base SQLite aislada para Postman
 ```
