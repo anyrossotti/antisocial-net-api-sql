@@ -58,12 +58,7 @@ const getPostById = async (req, res) => {
 
 const getImageById = async (req, res) => {
   try {
-    const image = await Post_Images.findByPk(req.params.imageId);
-    if (!image) {
-      return res.status(404).json({ error: 'Imagen no encontrada' });
-    }
-
-    return res.status(200).json({ data: image });
+    return res.status(200).json({ data: req.image });
   } catch (error) {
     return serverError(res, error);
   }
@@ -75,9 +70,6 @@ const createPost = async (req, res) => {
     const { description, images, tags } = req.body;
 
     const completePost = await sequelize.transaction(async (transaction) => {
-      const user = await User.findByPk(id, { transaction });
-      if (!user) return null;
-
       const newPost = await Post.create({
         description,
         publishedAt: new Date(),
@@ -115,10 +107,6 @@ const createPost = async (req, res) => {
       });
     });
 
-    if (!completePost) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
-
     return res.status(201).json({
       message: 'Publicación creada exitosamente',
       data: completePost
@@ -134,19 +122,12 @@ const createPost = async (req, res) => {
 //Agregar Imagen a un Post existente
 const addImage = async (req, res) => {
   try {
-    const { postId } = req.params;
     const { url } = req.body;
-
-    if (!url) return res.status(400).json({ error: 'La URL de la imagen es obligatoria' });
-
-    // Verificamos que el post exista
-    const post = await Post.findByPk(postId);
-    if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
 
     // Creamos la nueva imagen
     const newImage = await Post_Images.create({
       url,
-      postId
+      postId: req.post.id
     });
 
     return res.status(201).json({ message: 'Imagen agregada exitosamente', data: newImage });
@@ -161,10 +142,7 @@ const uploadImage = async (req, res) => {
   }
 
   try {
-    const post = await Post.findByPk(req.params.postId);
-    if (!post) {
-      return res.status(404).json({ error: 'Publicación no encontrada' });
-    }
+    const { post } = req;
 
     if (!isSupportedImage(req.file.buffer, req.file.mimetype)) {
       return res.status(400).json({ error: 'El contenido del archivo no coincide con una imagen JPEG, PNG, GIF o WebP válida' });
@@ -193,11 +171,7 @@ const uploadImage = async (req, res) => {
 //Quitar Imagen
 const removeImage = async (req, res) => {
   try {
-    const { imageId } = req.params;
-
-    // Buscamos la imagen directamente por su ID
-    const image = await Post_Images.findByPk(imageId);
-    if (!image) return res.status(404).json({ error: 'Imagen no encontrada' });
+    const { image } = req;
 
     await removeStoredImage(image);
     await image.destroy();
@@ -212,15 +186,10 @@ const removeImage = async (req, res) => {
 //Borrar una publicacion
 const deletePost = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const post = await Post.findByPk(id);
-    if (!post) {
-      return res.status(404).json({ error: 'Publicación no encontrada' });
-    }
+    const { post } = req;
 
     const images = await Post_Images.findAll({
-      where: { postId: id },
+      where: { postId: post.id },
       attributes: ['url', 'publicId']
     });
     await Promise.all(images.map(removeStoredImage));
@@ -237,13 +206,8 @@ const deletePost = async (req, res) => {
 // Actualziar publicacion
 const updatePost = async (req, res) => {
   try {
-    const { id } = req.params;
     const { description } = req.body;
-
-    const post = await Post.findByPk(id);
-    if (!post) {
-      return res.status(404).json({ error: 'Publicación no encontrada' });
-    }
+    const { post } = req;
 
     post.description = description;
     await post.save();
@@ -260,17 +224,7 @@ const updatePost = async (req, res) => {
 // Quitar etiqueta de un post
 const removeTagFromPost = async (req, res) => {
   try {
-    const { postId, tagId } = req.params;
-
-    const post = await Post.findByPk(postId);
-    if (!post) {
-      return res.status(404).json({ error: 'Publicación no encontrada' });
-    }
-
-    const tag = await Tag.findByPk(tagId);
-    if (!tag) {
-      return res.status(404).json({ error: 'Etiqueta no encontrada' });
-    }
+    const { post, tag } = req;
 
     // Utiliza el método Mixin generado por Sequelize para desasociar en la tabla intermedia
     await post.removeTag(tag);
@@ -287,11 +241,8 @@ const removeTagFromPost = async (req, res) => {
 //Agregar Tag a publicacion
 const addTagToPost = async (req, res) => {
   try {
-    const { postId } = req.params;
     const { name } = req.body;
-
-    const post = await Post.findByPk(postId);
-    if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
+    const { post } = req;
 
     // NORMALIZACIÓN: Siempre a minúsculas y sin espacios extra
     const normalizedName = name.trim().toLowerCase();
@@ -302,7 +253,7 @@ const addTagToPost = async (req, res) => {
     // Asociamos
     await post.addTag(tag);
 
-    return res.status(200).json({ message: 'Etiqueta agregada a la publicación exitosamente', data: tag });
+    return res.status(201).json({ message: 'Etiqueta agregada a la publicación exitosamente', data: tag });
   } catch (error) {
     return serverError(res, error);
   }

@@ -9,9 +9,14 @@ const postTagParamsSchema = Joi.object({
   tagId: Joi.number().integer().positive().required(),
 });
 
+const tagIdParamSchema = Joi.object({
+  id: Joi.number().integer().positive().required(),
+});
+
 module.exports = {
   createTagSchema,
   postTagParamsSchema,
+  tagIdParamSchema,
   updateTagSchema: createTagSchema,
   addTagSchema: createTagSchema,
   tagIdSchema: Joi.object({

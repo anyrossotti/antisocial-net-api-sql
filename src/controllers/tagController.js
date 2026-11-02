@@ -5,16 +5,12 @@ const createTag = async (req, res) => {
   try {
     const { name } = req.body;
 
-    if (!name) {
-      return res.status(400).json({ error: 'El nombre de la etiqueta es obligatorio' });
-    }
-
     const [tag, created] = await Tag.findOrCreate({
       where: { name: name.trim().toLowerCase() }
     });
 
     if (!created) {
-      return res.status(400).json({ error: 'La etiqueta ya existe' });
+      return res.status(409).json({ error: 'La etiqueta ya existe' });
     }
 
     return res.status(201).json({
@@ -37,14 +33,7 @@ const getTags = async (req, res) => {
 
 const getTagById = async (req, res) => {
   try {
-    const { id } = req.params;
-    const tag = await Tag.findByPk(id);
-
-    if (!tag) {
-      return res.status(404).json({ error: 'Etiqueta no encontrada' });
-    }
-
-    return res.status(200).json({ data: tag });
+    return res.status(200).json({ data: req.tag });
   } catch (error) {
     return serverError(res, error);
   }
@@ -84,18 +73,13 @@ const getPostsByTag = async (req, res) => {
 
 const updateTag = async (req, res) => {
   try {
-    const { id } = req.params;
     const { name } = req.body;
     const normalizedName = name.trim().toLowerCase();
-
-    const tag = await Tag.findByPk(id);
-    if (!tag) {
-      return res.status(404).json({ error: 'Etiqueta no encontrada' });
-    }
+    const { tag } = req;
 
     const existingTag = await Tag.findOne({ where: { name: normalizedName } });
     if (existingTag && existingTag.id !== tag.id) {
-      return res.status(400).json({ error: 'La etiqueta ya existe' });
+      return res.status(409).json({ error: 'La etiqueta ya existe' });
     }
 
     tag.name = normalizedName;
@@ -107,7 +91,7 @@ const updateTag = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
-      return res.status(400).json({ error: 'La etiqueta ya existe' });
+      return res.status(409).json({ error: 'La etiqueta ya existe' });
     }
     if (error.name === 'SequelizeValidationError') {
       return res.status(400).json({
@@ -121,14 +105,7 @@ const updateTag = async (req, res) => {
 
 const deleteTag = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const tag = await Tag.findByPk(id);
-    if (!tag) {
-      return res.status(404).json({ error: 'Etiqueta no encontrada' });
-    }
-
-    await tag.destroy();
+    await req.tag.destroy();
     return res.status(200).json({ message: 'Etiqueta eliminada exitosamente' });
   } catch (error) {
     return serverError(res, error);

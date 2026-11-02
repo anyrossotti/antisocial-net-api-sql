@@ -9,4 +9,8 @@ const updateCommentSchema = Joi.object({
   content: Joi.string().trim().min(1).required()
 });
 
-module.exports = { createCommentSchema, updateCommentSchema };
+const commentIdSchema = Joi.object({
+  id: Joi.number().integer().positive().required(),
+});
+
+module.exports = { createCommentSchema, updateCommentSchema, commentIdSchema };

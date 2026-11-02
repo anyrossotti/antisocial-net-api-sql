@@ -6,10 +6,6 @@ const createUser = async (req, res) => {
   try {
     const { nickName } = req.body;
 
-    if (!nickName) {
-      return res.status(400).json({ error: 'El nickName es obligatorio' });
-    }
-
     const newUser = await User.create({ nickName });
 
     return res.status(201).json({
@@ -18,7 +14,7 @@ const createUser = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
-      return res.status(400).json({ error: 'El nickName ya está en uso' });
+      return res.status(409).json({ error: 'El nickName ya está en uso' });
     }
     if (error.name === 'SequelizeValidationError') {
       return res.status(400).json({
@@ -33,12 +29,7 @@ const createUser = async (req, res) => {
 
 const getUserById = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id);
-    if (!user) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
-
-    return res.status(200).json({ data: user });
+    return res.status(200).json({ data: req.user });
   } catch (error) {
     return serverError(res, error);
   }
@@ -47,15 +38,8 @@ const getUserById = async (req, res) => {
 //TRaer los Posts del User
 const getUserPosts = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const user = await User.findByPk(id);
-    if (!user) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
-
     const posts = await Post.findAll({
-      where: { userId: id },
+      where: { userId: req.user.id },
       include: [
         {
           model: Post_Images,
@@ -95,14 +79,9 @@ const getUserPosts = async (req, res) => {
 
 const getFollowers = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id, {
-      attributes: ['id']
-    });
-    if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
-
     const { page, limit } = req.query;
     const { count, rows } = await Follow.findAndCountAll({
-      where: { followedId: user.id },
+      where: { followedId: req.user.id },
       include: [{
         model: User,
         as: 'follower',
@@ -125,14 +104,9 @@ const getFollowers = async (req, res) => {
 
 const getFollowing = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id, {
-      attributes: ['id']
-    });
-    if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
-
     const { page, limit } = req.query;
     const { count, rows } = await Follow.findAndCountAll({
-      where: { followerId: user.id },
+      where: { followerId: req.user.id },
       include: [{
         model: User,
         as: 'followed',
@@ -155,17 +129,9 @@ const getFollowing = async (req, res) => {
 
 const followUser = async (req, res) => {
   try {
-    const { id, targetUserId } = req.params;
-    if (id === targetUserId) {
+    const { user, targetUser } = req;
+    if (user.id === targetUser.id) {
       return res.status(400).json({ error: 'Un usuario no puede seguirse a sí mismo' });
-    }
-
-    const [user, targetUser] = await Promise.all([
-      User.findByPk(id),
-      User.findByPk(targetUserId)
-    ]);
-    if (!user || !targetUser) {
-      return res.status(404).json({ error: 'Usuario de origen o destino no encontrado' });
     }
 
     await Follow.create({
@@ -178,7 +144,7 @@ const followUser = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
-      return res.status(400).json({ error: 'El usuario ya sigue a este usuario' });
+      return res.status(409).json({ error: 'El usuario ya sigue a este usuario' });
     }
     return serverError(res, error);
   }
@@ -186,14 +152,7 @@ const followUser = async (req, res) => {
 
 const unfollowUser = async (req, res) => {
   try {
-    const { id, targetUserId } = req.params;
-    const [user, targetUser] = await Promise.all([
-      User.findByPk(id),
-      User.findByPk(targetUserId)
-    ]);
-    if (!user || !targetUser) {
-      return res.status(404).json({ error: 'Usuario de origen o destino no encontrado' });
-    }
+    const { user, targetUser } = req;
 
     const removed = await user.removeFollowing(targetUser);
     if (!removed) {
@@ -219,22 +178,13 @@ const getUsers = async (req, res) => {
 // Editar Usuario (nickName)
 const updateUser = async (req, res) => {
   try {
-    const { id } = req.params;
     const { nickName } = req.body;
-
-    if (!nickName) {
-      return res.status(400).json({ error: 'El nickName es obligatorio' });
-    }
-
-    const user = await User.findByPk(id);
-    if (!user) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
+    const { user } = req;
 
     // Verificar que el nuevo nickName no pertenezca a otro usuario
     const existingUser = await User.findOne({ where: { nickName } });
-    if (existingUser && existingUser.id !== parseInt(id)) {
-      return res.status(400).json({ error: 'El nickName ya está en uso' });
+    if (existingUser && existingUser.id !== user.id) {
+      return res.status(409).json({ error: 'El nickName ya está en uso' });
     }
 
     user.nickName = nickName;
@@ -246,7 +196,7 @@ const updateUser = async (req, res) => {
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
-      return res.status(400).json({ error: 'El nickName ya está en uso' });
+      return res.status(409).json({ error: 'El nickName ya está en uso' });
     }
     return serverError(res, error);
   }
@@ -256,17 +206,12 @@ const updateUser = async (req, res) => {
 //Borrar usuario
 const deleteUser = async (req, res) => {
   try {
-    const { id } = req.params;
-    const user = await User.findByPk(id);
-
-    if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
-
     const posts = await Post.findAll({
-      where: { userId: id },
+      where: { userId: req.user.id },
       include: [{ model: Post_Images, as: 'images', attributes: ['url', 'publicId'] }]
     });
     await Promise.all(posts.flatMap(post => post.images.map(removeStoredImage)));
-    await user.destroy();
+    await req.user.destroy();
     return res.status(200).json({ message: 'Usuario eliminado exitosamente' });
   } catch (error) {
     return serverError(res, error);

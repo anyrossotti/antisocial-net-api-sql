@@ -8,8 +8,8 @@ info:
     seguimiento. Los comentarios con más de COMMENT_EXPIRATION_MONTHS meses
     de antigüedad no se muestran en las consultas públicas.
 servers:
-  - url: http://localhost:3000
-    description: Servidor local
+  - url: /
+    description: Servidor actual
 tags:
   - name: Usuarios
   - name: Publicaciones
@@ -38,6 +38,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserResponse'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Conflicto con un dato existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: El nickName ya está en uso
         '500': { $ref: '#/components/responses/InternalError' }
     get:
       tags: [Usuarios]
@@ -89,6 +96,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserResponse'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Conflicto con un dato existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: El nickName ya está en uso
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
@@ -199,6 +213,13 @@ paths:
                   data:
                     $ref: '#/components/schemas/Follow'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Conflicto con un dato existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: El usuario ya sigue a este usuario
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
@@ -277,7 +298,7 @@ paths:
             schema:
               $ref: '#/components/schemas/TagInput'
       responses:
-        '200':
+        '201':
           description: Etiqueta asociada
           content:
             application/json:
@@ -475,6 +496,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/TagResponse'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Conflicto con un dato existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: La etiqueta ya existe
         '500': { $ref: '#/components/responses/InternalError' }
     get:
       tags: [Etiquetas]
@@ -525,6 +553,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/TagResponse'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Conflicto con un dato existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: La etiqueta ya existe
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
     delete:
@@ -806,7 +841,7 @@ components:
         data: { $ref: '#/components/schemas/Tag' }
   responses:
     BadRequest:
-      description: Datos inválidos, parámetros incorrectos o relación duplicada
+      description: Datos inválidos o parámetros incorrectos
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

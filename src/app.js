@@ -1,6 +1,15 @@
 'use strict';
-
 const express = require('express');
+const cors = require('cors');
+
+const app = express(); // Inicializamos app antes de usar los middlewares
+
+// Permitir solicitudes desde el frontend de Vite
+app.use(cors({
+  origin: 'http://localhost:5173',
+  credentials: true
+}));
+
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
@@ -8,7 +17,6 @@ const swaggerUi = require('swagger-ui-express');
 const YAML = require('js-yaml');
 const { uploadDirectory } = require('./config/imageStorage');
 
-const app = express();
 const swaggerDocument = YAML.load(
   fs.readFileSync(path.resolve(__dirname, '../docs/swagger.yaml'), 'utf8')
 );
